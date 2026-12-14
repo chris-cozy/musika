@@ -61,6 +61,8 @@ The transparent companion uses Tauri’s macOS private API feature. The Mac buil
 
 The GitHub Actions workflow runs manually or on a tag such as `v0.5.2`. It uploads Windows and universal macOS artifacts to the workflow run. Public releases are curated separately. A version tag must match the npm, Rust, Tauri and lockfile versions. Run the Windows QA configuration only for smoke testing. Release assets must use the production app identifier. The Mac job checks the app version, both executable architectures, signature and disk image integrity and preserves the app bundle in a zip.
 
+When launching **Actions → Desktop builds → Run workflow** on `main`, enable **Use an Intel Mac runner for the universal build** if Apple Silicon runners are busy. Both hosts build and check the same two architectures. Tag builds use the default Mac runner.
+
 For Developer ID builds, configure repository secrets `APPLE_CERTIFICATE` (base64-encoded P12), `APPLE_CERTIFICATE_PASSWORD` and `APPLE_SIGNING_IDENTITY`. For notarization also provide `APPLE_ID`, `APPLE_PASSWORD` (app-specific) and `APPLE_TEAM_ID`. Keep these outside the repository.
 
 ## Implementation notes

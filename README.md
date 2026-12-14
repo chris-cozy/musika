@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="GPLv3" src="https://img.shields.io/badge/license-GPLv3-a6e3a1?style=flat-square&amp;labelColor=313244"></a>
   <a href="#windows"><img alt="Windows x64 installer" src="https://img.shields.io/badge/Windows-x64-89b4fa?style=flat-square&amp;labelColor=313244"></a>
   <a href="#macos"><img alt="macOS source build" src="https://img.shields.io/badge/macOS-source%20build-f5c2e7?style=flat-square&amp;labelColor=313244"></a>
-  <a href="https://github.com/chris-cozy/musika/actions/workflows/desktop.yml"><img alt="Desktop builds" src="https://github.com/chris-cozy/musika/actions/workflows/desktop.yml/badge.svg?event=push"></a>
+  <a href="https://github.com/chris-cozy/musika/actions/workflows/desktop.yml"><img alt="Desktop builds" src="https://github.com/chris-cozy/musika/actions/workflows/desktop.yml/badge.svg"></a>
 </p>
 
 <p align="center">
