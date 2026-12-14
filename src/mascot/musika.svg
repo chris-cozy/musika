@@ -1,0 +1,572 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 352" preserveAspectRatio="xMidYMax meet" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<title>Mika · Musika</title>
+<defs>
+  <linearGradient id="m-black" x1=".32" y1="0" x2=".56" y2="1">
+    <stop stop-color="#454550"/><stop offset=".38" stop-color="#383842"/><stop offset=".76" stop-color="#21212c"/><stop offset="1" stop-color="#191724"/>
+  </linearGradient>
+  <linearGradient id="m-strand" x1="0" y1="0" x2=".18" y2="1">
+    <stop stop-color="#393944"/><stop offset=".34" stop-color="#454450"/><stop offset=".62" stop-color="#30303c"/><stop offset="1" stop-color="#1c1928"/>
+  </linearGradient>
+  <linearGradient id="m-rim" x1="0" y1="0" x2=".4" y2="1">
+    <stop stop-color="#d5d0f4"/><stop offset=".51" stop-color="#9386b2"/><stop offset="1" stop-color="#493c6c"/>
+  </linearGradient>
+  <linearGradient id="m-reflection" x1="0" y1=".5" x2="1" y2=".4">
+    <stop stop-color="#a8a7c0"/><stop offset=".47" stop-color="#666573"/><stop offset=".82" stop-color="#7e7b91"/><stop offset="1" stop-color="#b8aaca"/>
+  </linearGradient>
+  <radialGradient id="m-skin" cx=".49" cy=".58" r=".56">
+    <stop stop-color="#fffaf1"/><stop offset=".78" stop-color="#fff1e6"/><stop offset="1" stop-color="#f9d4c8"/>
+  </radialGradient>
+  <radialGradient id="m-blush"><stop stop-color="#fa8e89" stop-opacity=".63"/><stop offset=".65" stop-color="#fca697" stop-opacity=".34"/><stop offset="1" stop-color="#f3a095" stop-opacity="0"/></radialGradient>
+  <linearGradient id="m-body" gradientUnits="userSpaceOnUse" x1="160" y1="189" x2="160" y2="303">
+    <stop stop-color="#dc9399"/><stop offset=".38" stop-color="#f4c6bb"/><stop offset=".56" stop-color="#ffe7da"/><stop offset="1" stop-color="#fff4e7"/>
+  </linearGradient>
+  <linearGradient id="m-iris" x1="0" y1="0" x2=".07" y2="1">
+    <stop stop-color="#221727"/><stop offset=".44" stop-color="#49303a"/><stop offset=".8" stop-color="#935950"/><stop offset="1" stop-color="#d39173"/>
+  </linearGradient>
+  <linearGradient id="m-sclera" x1="0" y1="0" x2=".04" y2="1">
+    <stop stop-color="#a7838c"/><stop offset=".38" stop-color="#e3d4d5"/><stop offset=".58" stop-color="#fffafa"/>
+  </linearGradient>
+  <linearGradient id="m-cloth" x1=".22" y1="0" x2=".65" y2="1">
+    <stop stop-color="#464450"/><stop offset=".4" stop-color="#34343e"/><stop offset="1" stop-color="#23212f"/>
+  </linearGradient>
+  <linearGradient id="m-lilac" x1="0" y1="0" x2=".95" y2=".24">
+    <stop stop-color="#8f78bb"/><stop offset=".24" stop-color="#f2e1ff"/><stop offset=".57" stop-color="#dac5fa"/><stop offset=".91" stop-color="#aa8fd3"/><stop offset="1" stop-color="#776496"/>
+  </linearGradient>
+  <linearGradient id="m-cup-face" x1=".18" y1="0" x2=".92" y2=".95">
+    <stop stop-color="#f4ecff"/><stop offset=".2" stop-color="#cab3f0"/><stop offset="1" stop-color="#8b74b9"/>
+  </linearGradient>
+  <path id="m-aperture" d="M106 148C109 136 120 131 131 135Q140 138 144 151Q142 163 129 165C116 167 108 162 106 148Z"/>
+  <clipPath id="m-eyes"><use xlink:href="#m-aperture"/><use xlink:href="#m-aperture" transform="translate(320 0) scale(-1 1)"/></clipPath>
+  <g id="m-iris-detail">
+    <ellipse cy="-1.5" rx="12.65" ry="17" fill="url(#m-iris)" stroke="#3a202e" stroke-width="1.6"/>
+    <ellipse cy="-3" rx="6.7" ry="11.3" fill="#241723"/>
+    <path d="M-10 5Q-3 14 10 6Q6 14 0 14Q-7 14-10 5Z" fill="#f1b493" opacity=".76"/>
+    <path d="M-7 9l2 2M-2 11l1 2M4 10l-1 2" stroke="#ffdfb5" stroke-width="1" opacity=".67"/>
+    <path d="M-11-3Q-2-8 11-5Q8-17 0-17Q-8-17-11-3" fill="#160f20" opacity=".33"/>
+    <ellipse cx="-5.3" cy="-6.3" rx="3.7" ry="3.1" fill="#fffdfa" transform="rotate(-19 -5 -6)"/>
+    <circle cx="-1" cy="-8.3" r="1.05" fill="#fff"/>
+    <ellipse cx="7.3" cy="6.4" rx="2.2" ry="1.5" fill="#fff5dc" transform="rotate(-36 7 6)"/>
+    <circle cx="-8.1" cy="3.4" r="1.2" fill="#dfab95"/>
+  </g>
+  <g id="m-lashes">
+    <path d="M104 151Q105 144 101 138L106 140Q103 136 103 133Q105 137 109 137C116 130 126 128 135 134Q142 139 145 150Q140 140 132 137C120 133 110 138 106 153L104 155Z" fill="#2e1a29"/>
+    <path d="M105 142l-6-7Q104 138 109 139M110 137l-3-7Q110 134 114 135M115 134l-1-5 4 4" fill="#281824"/>
+    <path d="M112 129Q127 121 138 131M138 135l3 4" stroke="#be817a" stroke-width="1.1"/>
+    <path d="M108 158Q114 167 129 165Q115 169 108 158Z" fill="#683b46"/>
+    <path d="M113 163l-2 1m5 1-1.2 1.8m4-1.1-.4 1.1" stroke="#955764" stroke-width="1.05"/>
+    <path d="M115 162l4 1" stroke="#fff" stroke-width="1.5"/>
+  </g>
+  <g id="m-cup">
+    <rect x="55" y="123" width="31" height="66" rx="14" fill="#252437" stroke="#151522" stroke-width="2.3"/>
+    <path d="M72 130Q81 144 75 172" stroke="#62587f" stroke-width="2"/>
+    <rect x="48" y="125" width="25" height="62" rx="12.5" fill="url(#m-lilac)" stroke="#362442" stroke-width="1.8"/>
+    <rect x="46" y="130" width="20" height="52" rx="10" fill="url(#m-cup-face)" stroke="#55446e" stroke-width="1.4"/>
+    <path d="M49 155V141Q50 132 56 132" stroke="#fff5ff" stroke-width="1.8"/>
+    <path d="M51 154v4m4-11v18m4-15v12m4-7v3" stroke="#49375e" stroke-width="1.9"/>
+    <path d="M58 185q9-1 10-8" stroke="#e6d3fd" stroke-width="1.4"/>
+  </g>
+  <!-- Wrist contours and the articulated forearms share the same complexion.
+       In both upward poses the wrist is 24 units wide with vertical tangents. -->
+  <linearGradient id="m-limb" x1=".5" y1="0" x2=".52" y2="1">
+    <stop stop-color="#ffe9db"/><stop offset=".36" stop-color="#fff0e1"/><stop offset=".72" stop-color="#fff3e6"/><stop offset="1" stop-color="#fbcfbd"/>
+  </linearGradient>
+  <linearGradient id="m-hand" x1=".28" y1="0" x2=".5" y2=".97">
+    <stop stop-color="#ffded2"/><stop offset=".27" stop-color="#fff0e5"/><stop offset=".52" stop-color="#ffe9dd"/><stop offset=".72" stop-color="#fff1e5"/><stop offset="1" stop-color="#ffe9db"/>
+  </linearGradient>
+  <linearGradient id="m-cross" gradientUnits="userSpaceOnUse" x1="128" y1="299" x2="138" y2="363">
+    <stop stop-color="#ffe2d6"/><stop offset=".25" stop-color="#fff0e4"/><stop offset=".47" stop-color="#ffefe0"/><stop offset=".66" stop-color="#ffe5d8"/><stop offset="1" stop-color="#f9c6b5"/>
+  </linearGradient>
+  <linearGradient id="m-far" gradientUnits="userSpaceOnUse" x1="170" y1="336" x2="177" y2="354">
+    <stop stop-color="#d9918f"/><stop offset=".18" stop-color="#efb2a2"/><stop offset=".33" stop-color="#ffddc5"/><stop offset=".87" stop-color="#fff0df"/>
+  </linearGradient>
+  <!-- Right hand on the near edge of the cup, mirrored at the other ear.
+       Index follows the band. The outer pair curl over the cushion. -->
+  <g id="m-cup-grip" stroke="#92575a" stroke-width=".92">
+    <rect x="32.64" y="211" width="3.84" height="2" fill="#f3bbae" stroke="none"/>
+    <path d="M32 212
+      C32 199.46 27.23 191.58 24.99 181.43
+      C23.69 175.63 23.22 167.81 24.63 161.96
+      L29.29 139.68
+      Q30.07 135.86 32.95 133.26
+      L46.81 120.58
+      Q52.52 115.81 58.37 114.01
+      Q60.43 113.49 59.89 116.44
+      Q59.43 119.72 56.57 122.02
+      L41.27 138.89
+      Q40.23 140.07 39.69 142.23
+      L37.74 150.89
+      L48.65 134.05
+      Q49.87 132.27 52.41 131.31
+      L65.51 126.07
+      Q67.83 125.07 69.87 125.09
+      L78.74 125.26
+      Q81.02 125.44 79.39 128.05
+      Q77.41 130.8 74.41 131.38
+      L68.65 133.09
+      L57.59 139.97
+      Q56.83 140.48 56.28 141.78
+      L50.26 154.36
+      L60.26 143.89
+      Q61.59 142.55 64.42 142.11
+      L74.81 140.3
+      Q77.05 139.82 78.76 140.64
+      L85.37 143.82
+      Q87.45 144.91 85.39 146.41
+      Q82.61 148.66 79.48 147.41
+      L74.99 146.79 L65.97 150.21
+      L57.99 164.69
+      L63.59 159.41
+      Q65.29 157.85 67.79 157.48
+      L75.63 156.37
+      Q77.35 156.14 79.1 157.18
+      L84.03 160.59
+      Q85.25 161.54 83.59 162.71
+      Q81.49 164.07 78.88 163.09
+      L75.23 161.83
+      L69.94 164.53
+      Q63.31 172.02 62.28 177.47
+      C61.57 188.08 56 197.23 56 212" fill="url(#m-hand)"/>
+    <path d="M32.6 212C32.6 199.27 27.85 191.46 25.52 181.37Q23.24 169.18 25.31 161.8C25.05 173.06 28.82 181.68 31.18 186.99L29.39 185.19C33.96 195.21 36.5 200.59 36.5 212Z" fill="#f3bbae" stroke="none"/>
+    <path d="M58.4 118.63Q55.48 121.72 50.27 125.01L37.48 138.51L35.01 155.06L37.28 150.48L39.73 139.9L57.04 120.67
+      M43.24 164.71L50.19 153.66L56.7 139.98L68.39 132.84L75.41 130.66L67.55 130.83L54.57 138.76Q49.71 152.86 43.24 164.71
+      M51.22 174.86L57.47 164.03L65.66 149.82L75.34 146.24L80.31 147.07L74.47 144.32L63.83 148.72L54.32 167.79
+      M59.68 178.21Q64.82 168.17 69.88 164.22L75.13 161.54L78.07 162.4L75.59 159.9L68.18 162.36Q62.1 169.76 59.68 178.21" fill="#eaa495" stroke="none" opacity=".63"/>
+    <path d="M61.79 177.5Q59.59 184.03 55.31 189.24L57.65 187.79L52.44 201.1L56.08 196.9L55.19 203.16Q61.01 181.49 61.79 177.5" fill="#efbdae" stroke="none"/>
+    <path d="M37.74 150.89Q33.44 157.26 32.66 161.11M50.26 154.36Q44.78 160.21 42.36 165.16M57.99 164.69Q52.74 170.59 51.63 173.48" stroke="#995a5b" stroke-width=".63"/>
+    <path d="M26.42 160.31Q26.34 155.86 30.47 153.32Q27.57 155.91 26.42 160.31M32.87 168.58Q33.38 164.42 37.56 162.59Q34.57 164.81 32.87 168.58M42.63 173.42Q43.84 169.59 47.53 168.62Q44.56 170.08 42.63 173.42M51.32 179.63L56.05 174.22Q52.74 176.26 51.32 179.63M34.39 133.34L31.21 138.22Q31.37 135.42 34.39 133.34" fill="#df968c" stroke="none"/>
+    <g fill="#fad8ce" stroke="#bd817b" stroke-width=".4">
+      <path d="M59.09 114.46Q57.91 118.47 51.12 119.71Q54.34 115.84 59.09 114.46Z"/>
+      <path d="M79.12 125.97L71.34 125.57Q74.42 129.57 79.52 125.78Z"/>
+      <path d="M85.53 144.84L78.82 141.2Q80.14 145.28 85.97 144.5Z"/>
+      <path d="M83.63 161.31L78.94 157.71Q79.03 161.08 83.94 161.11Z"/>
+    </g>
+    <path d="M27.09 166.1Q26.61 171.68 28.01 175.68L27.9 171.23M32.17 178.92Q33.32 184.1 38.12 187.39L34.65 182.78M42.64 148.4L47.31 140.21L43.21 146.03" fill="#fffcf4" stroke="none"/>
+  </g>
+  <!-- Her right cheek rests on the heel of her hand. The index is seen from
+       the side against the hair, with the little finger nearest the viewer. -->
+  <g id="m-cheek" stroke="#92575a" stroke-width=".92">
+    <rect x="93.64" y="248" width="3.84" height="2" fill="#f3bbae" stroke="none"/>
+    <path d="M93 249
+      C93 235.21 86.39 225.97 82.38 212.46
+      C80.51 206.14 76.14 196.01 76.67 189.72
+      Q77.67 180.69 77.53 167.57
+      Q77.53 164.26 78.6 161.31
+      L83.49 147.36
+      Q85.25 140.61 89.02 138.34
+      C91.51 136.69 92.42 141.98 90.98 147.11
+      L88.19 162.93
+      Q87.85 164.51 88.11 166.71
+      L89.44 176.68
+      L100.51 166.66
+      Q102.83 164.41 105.8 164.49
+      L117.43 164.36
+      C120.68 164.37 125.11 166.13 129.19 166.62
+      Q130.86 166.83 129.79 168.41
+      Q127.82 171.54 122.54 171.63
+      L107.88 173.12
+      Q106.31 173.31 105.32 174.35
+      L96.81 184.44
+      L110.81 176.58
+      Q113.62 175.16 115.78 175.54
+      L126.75 177.65
+      Q128.78 178.01 130.48 179.11
+      L137.42 183.74
+      Q139.12 184.86 136.93 186.04
+      Q134.86 187.36 131.81 186.54
+      L124.97 184.2
+      L114.77 184.27
+      L103.75 192.35
+      L113.77 188.75
+      Q115.66 188.02 117.22 188.76
+      L125.27 192.18
+      Q126.61 192.78 127.36 193.95
+      L131.18 199.04
+      Q132.38 200.58 130.52 200.99
+      Q127.86 201.64 125.24 199.43
+      L122.04 196.82
+      L115.68 195.88
+      L111.39 199.76
+      C119.69 200.73 126.21 204.31 126.43 210.58
+      C126.98 226.16 117 232.02 117 249" fill="url(#m-hand)"/>
+    <path d="M93.6 249C93.6 234.87 86.94 225.69 82.9 212.29C80.93 205.79 77 196.39 77.18 189.92Q78.23 198.08 84.7 208.74L82.94 207.28C89.11 224.28 97.5 234.28 97.5 249Z" fill="#f3bbae" stroke="none"/>
+    <!-- The palm turns into shadow under the little finger. -->
+    <path d="M111.58 199.11C117.69 200.18 125.7 203.86 125.95 210.47C126.31 222.74 119.42 229.65 117.05 241.25Q116.46 237.87 117.49 231.77L113.48 236.04C118.82 223.16 106.73 212.31 105.61 205.34Z" fill="#efbdae" stroke="none"/>
+    <path d="M107.23 206.35Q119.27 205.81 125.94 211.24Q125.42 201.41 111.63 199.37L105.43 204.9Z" fill="#c6817e" opacity=".45" stroke="none"/>
+    <path d="M115.35 230.97Q117.9 227.13 115.21 222.27M105.49 204.78Q105.69 209.14 111.94 216.92M117.62 232.34Q120.58 230.43 122.85 223.77" stroke="#bc7269" stroke-width=".42"/>
+    <!-- Narrow shadows separate the overlapping finger planes. -->
+    <path d="M90.88 139.58Q91.42 144.79 88.44 149.36L83.21 182.08L89.9 176.43L87.63 165.58Q87.42 163.95 87.96 161.56C89.92 151.81 94.36 141.9 91.52 138.69M87 189.68L96.92 184.36L105.57 174.51Q106.82 173.39 108.27 173.32L123.39 171.3Q120.6 171.83 117.19 169.88L106.96 171.12C102.24 171.18 94.79 185.79 87 189.68M95.64 195.02L103.91 192.22L114.79 183.95L125.22 183.99L131.18 186.03L125.59 182.06L114 181.57Q104.36 190.46 95.64 195.02M102.97 204.84L106.11 204.43L115.72 195.53L122.25 196.59L116.89 193.97Q115.21 193.53 113.71 194.82Z" fill="#e5a497" opacity=".63" stroke="none"/>
+    <path d="M76.63 191.62Q77.6 186.59 89.43 176.68M96.81 184.44Q91.14 188.21 84.21 190.62M103.75 192.35Q98.8 194.81 92.13 195.88M111.4 199.64L105.41 204.77" stroke="#955654" stroke-width=".64"/>
+    <path d="M84.02 186.49Q80.23 189.06 81.71 195.81Q81.98 189.97 84.02 186.49M87.48 192.86Q84.68 196.89 86.96 201.61Q86.13 196.93 87.48 192.86M107.04 203.43Q102.61 205.4 100.1 211.88L104.13 207.57L103.01 213.95Q104.61 207.9 107.04 203.43M100.85 168.01Q102.29 165.58 105.7 165.61L104.27 166.16M79.01 162.18Q78.27 164.24 78.46 166.22L80.1 162.82" fill="#e2a291" stroke="none"/>
+    <!-- Profile nails follow the foreshortening of each fingertip. -->
+    <g fill="#f9d7cf" stroke="#bd817b" stroke-width=".39">
+      <path d="M89.56 138.75C88.25 140.69 85.94 144.16 86.03 147.36Q90.56 144.94 89.56 138.75Z"/>
+      <path d="M129.41 167.34Q125.95 166.82 121.85 165.77C122.23 168.11 126.69 169.07 129.41 167.34Z"/>
+      <path d="M137.26 184.49L131.07 180.19C130.89 182.56 135.68 185.21 137.48 184.49Z"/>
+      <path d="M130.74 199.92L127.15 194.9Q126.12 197.61 130.94 199.98Z"/>
+    </g>
+    <path d="M80.65 169.82L80.3 178.32Q81.22 175.41 80.65 169.82M87.67 210.23Q90.1 216.61 93.76 219.84Q89.66 212.39 87.67 210.23M90.62 182.76Q94.54 180.01 98.27 175.41Q95.19 178.26 90.62 182.76" stroke="none" fill="#fffdf8"/>
+  </g>
+  <!-- The side of the folded index finger brushes the closed lid.
+       The overlapping fingers curl toward her face, away from the viewer. -->
+  <g id="m-rub-hand" stroke="#92575a" stroke-width=".94">
+    <rect x="48.6" y="111" width="3.9" height="2" stroke="none" fill="#f3bbae"/>
+    <path d="M48 112
+      C48 103.14 45.28 97.18 41.37 88.69
+      C38.48 82.37 37.77 75.38 38.67 68.4
+      L40.27 57.18 Q40.78 53.78 43.45 51.89
+      L56.99 41.85 Q59.53 39.91 62.38 39.6
+      L73.51 38.16 Q76.92 37.8 78.44 40.14
+      Q81.07 44.73 80.23 50.13
+      L83.27 50.66 Q86.58 51.22 87.22 54.94
+      Q88.5 61.14 86.46 66.12
+      Q87.42 68.04 86.51 70.55
+      L83.48 78.49 Q82.73 80.61 80.09 81.66
+      L76.43 90.13
+      C73.24 96.99 72 102.56 72 112" fill="url(#m-hand)"/>
+    <path d="M48.6 112C48.6 103 45.72 96.82 41.91 88.47Q37.63 79.28 39.23 68.39Q39.58 76.21 47.42 87.82L44.29 85.74C47.52 93.49 52.5 102.42 52.5 112Z" fill="#f3bbae" stroke="none"/>
+    <path d="M61.5 52.46L72.43 46.67Q75.76 44.82 78.44 46.53L79.84 49.93L74.41 49.23
+      M62.65 64.53L76.73 57.21Q81.07 54.42 82.48 58.45L86.39 65.94L79.11 60.72
+      M61.84 75.05L73.99 68.15Q76.82 66.64 79.36 69.77L82.31 76.05L80.14 81.64L78.24 77.35L73.46 72.52
+      M80.42 81.29L76.55 81.61L70.81 92.51L73.64 90.39L70.65 101.7Q72.48 96.75 80.42 81.29" fill="#e7a698" stroke="none"/>
+    <path d="M80.23 50.13L75.42 49.36Q73.39 49.04 70.59 49.94L54.77 55.49
+      M86.46 66.12L81.38 61.49Q79.56 59.76 76.61 60.55L58.27 65.74
+      M80.09 81.66Q78.7 81.95 77.91 79.83L76.3 75Q75.4 72.02 72.44 72.72L59.45 75.66" stroke="#9d5a59" stroke-width=".76"/>
+    <path d="M49.09 59.53Q46.79 64.29 47.68 66.44Q48.83 61.29 50.87 60.24M51.88 69.28Q49.53 72.82 50.82 77.1Q51.21 71.35 53.62 69.61M56.13 79.22Q54.73 81.35 56.09 84.24Q55.92 81.45 57.42 79.33M73.52 42.49Q76.52 43.34 76.84 45.18Q77.09 42.73 73.52 42.49M81.73 54.24L84.66 57.67Q84.58 54.73 81.73 54.24M57.62 44.18Q59.7 41.3 63.23 41.77Q61.14 41.77 57.62 44.18" fill="#dc9285" stroke="none"/>
+    <path d="M42.36 59.16Q42.86 54.22 48.51 52L44.11 56.43M49.63 82.59Q51.06 88.18 55.98 90.64Q51.93 84.12 49.63 82.59M60.16 58.63Q63.67 56.78 68.32 56.71M63.99 43.57L70.76 42.34L66.82 42.08Z" fill="#fffaf4" stroke="none"/>
+  </g>
+  <!-- Yawning, seen from the back of her right hand. The fingers lie
+       together across her mouth. The thumb folds behind the index side. -->
+  <g id="m-yawn-hand" stroke="#92575a" stroke-width=".93">
+    <path d="M43 88C34.9 79.8 30.52 69.76 32.43 59.31Q33.8 52.06 37.98 54.47L49.79 69.65" fill="#e7ab9d"/>
+    <rect x="48.6" y="111" width="3.9" height="2" stroke="none" fill="#f3bbae"/>
+    <path d="M48 112
+      C48 101.37 43.99 96.1 39.26 84.17
+      C35.79 75.44 35.68 67.17 36.4 56
+      L37.35 36.14 Q37.59 32.34 39.16 29.44
+      L44.91 17.63 C47.53 12.05 50.44 12.88 50.72 17.21
+      Q51.09 20.63 49.37 24.39 L46.78 35.28
+      L47.08 42.07 L49.81 29.82 Q50.57 26.3 52.27 23.87
+      L59.37 12.58 C61.67 8.32 64.48 9.34 65.11 12.94
+      Q65.53 16.07 63.46 20.34 L59.21 32.17 L58.11 41.75
+      L60.58 33.14 Q61.47 30.2 62.93 27.81
+      L70.54 16.86 C73.32 12.88 76.23 14.06 75.88 18.44
+      Q75.74 21.09 73.77 24.69
+      L69.59 35.31 Q68.96 36.95 68.65 39.69
+      L67.39 49.52 L71.42 42.04 Q72.4 40.13 74.14 38.36
+      L82.31 30.42 C85.23 27.87 87.31 29.6 86.39 33.41
+      Q85.56 36.22 83.33 39.25
+      L78.24 47.29 Q77.31 48.87 77.08 51.19
+      L75.78 64.6 C75.41 69.74 76.72 76.99 76.31 82.27
+      C75.56 92.41 72 99.14 72 112" fill="url(#m-hand)"/>
+    <path d="M48.6 112C48.6 101.16 44.52 95.67 39.8 84C36.56 76.03 36.34 68.7 36.97 56.08Q37.61 71.22 44.37 82.68L41.76 80.63C45.28 91.54 52.5 98.43 52.5 112Z" fill="#f3bbae" stroke="none"/>
+    <path d="M49.61 18.85L44.79 34.94L44.69 52.34L47.17 42.24L46.87 35.11L49.64 23.75
+      M63.91 15.67Q62.91 20.23 56.91 30.81L54.41 52.56L58.19 41.57L59.38 31.79L63.65 19.09
+      M74.89 18.8L67.09 34.31L63.24 59.8L67.57 49.92L68.84 38.92L69.72 35.09L73.57 24.58
+      M85.66 32.13L75.78 45.68L71.66 67.73L71.48 58.89L69.36 63.25L73.86 46.35L81.34 38.17
+      M75.72 72.04Q75.69 80.98 69.13 94.61L72.17 91.63L69.91 102.7Q76.91 85.38 75.72 72.04" fill="#e9a496" opacity=".63" stroke="none"/>
+    <path d="M47.08 42.07Q45.81 48.68 44.86 57.06M58.11 41.75Q55.74 50.49 55.11 57.07M67.39 49.52Q65.01 54.09 63.43 61.74" stroke="#a25f59" stroke-width=".66"/>
+    <path d="M38.89 37.31L41.84 31.12Q39.09 33.05 38.89 37.31M51.62 29.63L54.57 25.92Q52.21 27.42 51.62 29.63M39.22 58.99Q39.53 55.76 42.26 54.65Q39.75 56.96 39.22 58.99M47.17 61.47Q47.82 57.01 51.16 56.1Q48.44 58.06 47.17 61.47M57.48 63.67Q58.12 59.91 60.92 59.12M68.12 66.67Q68.74 63.09 71.23 62.56" stroke="none" fill="#dd9b8c"/>
+    <g stroke="#c58a81" stroke-width=".42" fill="#fadad1">
+      <path d="M49.11 14.6Q46.86 15.76 44.9 21.63C47.21 22.34 49.76 18.29 49.11 14.6Z"/>
+      <path d="M63.59 10.89Q60.8 12.76 58.72 18.59C61.52 19.27 64.37 14.74 63.59 10.89Z"/>
+      <path d="M74.75 15.32Q71.87 16.68 69.57 22.93C72.31 23.05 75.06 18.96 74.75 15.32Z"/>
+      <path d="M85.65 29.93Q82.41 31.41 80.18 35.91Q84.66 36.22 85.65 29.93Z"/>
+    </g>
+    <path d="M40.98 66.34Q40.94 71.93 44.52 75.81Q42.77 69.85 40.98 66.34M48.39 77.16L53 85.55Q49.71 82.99 48.39 77.16M51.18 39.72L50.78 46.48L53.09 35.81Z" fill="#fffaf6" stroke="none"/>
+  </g>
+  <!-- A more cupped yawn. The middle fingers curl across the face so
+       the wrist itself can stay close to the line of the forearm. -->
+  <g id="m-cupped-hand" stroke="#92575a" stroke-width=".93">
+    <rect x="48.6" y="111" width="3.9" height="2" stroke="none" fill="#f3bbae"/>
+    <path d="M42.14 84Q31.86 70.52 37.8 53.64C39.59 47.49 43.94 49.25 45.1 53.54L51.67 73.45" fill="#e9b1a2"/>
+    <path d="M48 112
+      C48 101.49 44.68 96.97 41.2 85.52
+      C38.79 77.59 38.27 67.71 40.98 58.73
+      Q42.13 54.68 44.12 50.45
+      L50.83 35.97 Q52.41 32.33 55.81 30.19
+      L68.31 21.99 C72.18 19.22 79.39 17.88 78.47 21.42
+      Q77.91 23.54 74.03 25.95
+      L60.52 37.53 L56.6 47.38
+      L62.67 37.93 Q64.84 34.62 67.01 33.6
+      L80.68 26.03 Q83.01 24.82 85.44 24.13
+      C91.92 22.47 94.16 25.15 90.08 28.3
+      Q87.49 30.22 85.1 31.29
+      L72.03 41.86 L66.31 53.98
+      L73.88 43.85 Q75.86 41.21 78.91 40.19
+      L91.17 35.35 C98.77 32.52 99.44 36.97 94.36 40.36
+      L81.63 49.14 L73.65 63.07
+      L79.81 56.61 Q81.68 54.41 83.86 53.57
+      L93.48 50.52 C97.2 49.42 96.88 53.31 93.35 55.27
+      L86.54 60.04 Q85.08 61.32 84.53 63.39
+      Q81.18 74.97 79.55 82.55
+      C77.23 93.5 72 99.84 72 112" fill="url(#m-hand)"/>
+    <path d="M48.6 112C48.6 101.35 45.23 96.64 41.77 85.33C39.34 77.43 39.17 67.94 41.59 58.76Q40.53 73.65 46.77 84.72L44.09 82.16C47.7 94.53 52.5 101.58 52.5 112Z" fill="#f3bbae" stroke="none"/>
+    <path d="M75.66 23.85L58.65 36.25L50.77 56.98L56.61 47.38L60.62 37.2
+      M89.26 27.98L84.31 29.68L70.27 39.55L61.17 62.43L66.63 53.55L72.08 41.65L84.99 31.05
+      M94.64 39.51L80.53 46.87Q74.31 57.52 69.32 70.46L74.08 62.09L81.39 48.78
+      M93.68 54.59L84.66 58.63Q80.13 65.48 77.39 80.19L75.41 77.43L74.07 91.89L70.67 99.51L74.32 95.17Q78.72 84.52 80.07 77.63L84.22 62.99L86.1 59.66" stroke="none" fill="#eca99a" opacity=".69"/>
+    <path d="M56.6 47.38Q51.42 54.75 49.7 60.42M66.31 53.98Q62.16 59.99 59.71 66.36M73.65 63.07Q69.78 68.19 68.02 73.29" stroke="#a7615a" stroke-width=".64"/>
+    <path d="M44.73 59.46Q44.31 54.99 48.25 52.22Q45.98 54.81 44.73 59.46M51.42 66.84Q51.42 62.83 54.77 60.77Q52.82 63.27 51.42 66.84M61.16 71.96Q61.02 68.65 64.33 66.39L61.98 69.73M69.64 76L71.55 73.5L69.71 78.13M53.32 36.87Q54.36 33.56 57.44 33.38" fill="#df998b" stroke="none"/>
+    <g stroke="#bf8079" stroke-width=".42" fill="#fadad1">
+      <path d="M77.48 20.19Q74.07 19.59 69.14 24.05Q72.76 24.79 77.48 20.19Z"/>
+      <path d="M91.03 24.6Q87.11 23.8 81.96 27.93Q85.99 29.48 91.03 24.6Z"/>
+      <path d="M96.53 35.41Q92.64 34.97 88.54 38.27Q91.46 39.71 96.53 35.41Z"/>
+      <path d="M95.14 51Q93.19 50.55 88.32 53.64Q91.02 54.45 95.14 51Z"/>
+    </g>
+    <path d="M44.71 69.63Q45.45 76.5 47.99 78.73Q45.8 71.01 44.71 69.63M48.11 82.65L51.53 88.27L50.73 84.69M54.81 53.37L58.78 49.09L57.02 52.81Z" fill="#fffdf6" stroke="none"/>
+  </g>
+</defs>
+<g data-part="body">
+  <g data-part="torso">
+    <!-- A natural shoulder line and a simple black camisole. -->
+    <path d="M129 190Q133 222 116 232Q104 238 69 241L67 262Q84 292 82.5 332L90 395H230L237.5 332Q236 292 253 262L251 241Q216 238 204 232Q187 222 191 190Z" fill="url(#m-body)"/>
+    <path d="M129 190Q133 222 116 232Q104 238 69 241M251 241Q216 238 204 232Q187 222 191 190" stroke="#704653" stroke-width="1.65"/>
+    <!-- Anatomical R is on the viewer's left. Elbow coordinates belong to the torso. -->
+    <g stroke="#764956" stroke-width="1.6">
+      <g>
+        <path data-part="upperR" d="M69 241C41 245 30 262 35 295Q39 333 50 398L93 398Q89 321 79 276" fill="url(#m-body)"/>
+        <path data-part="innerR" d="M79 276Q78 310 84 380L93 380Q89 317 79 276" fill="#dc8981" opacity=".47" stroke="none"/>
+      </g>
+      <g transform="translate(320 0) scale(-1 1)">
+        <path data-part="upperL" d="M69 241C41 245 30 262 35 295Q39 333 50 398L93 398Q89 321 79 276" fill="url(#m-body)"/>
+        <path data-part="innerL" d="M79 276Q78 310 84 380L93 380Q89 317 79 276" fill="#dc8981" opacity=".47" stroke="none"/>
+      </g>
+    </g>
+    <path d="M128 202L191 197Q187 224 205 233L193 239Q182 242 177 255Q161 239 137 242Q129 240 115 232Q130 223 128 202" fill="#c77d89" opacity=".5"/>
+    <path d="M94 244Q107 245 118 252Q133 258 149 259M226 244Q215 245 202 252Q187 258 171 259" stroke="#d27e80" stroke-width="1.6" opacity=".6"/>
+    <path d="M82 246Q106 250 120 257L104 254M238 246Q214 250 200 257L216 254" fill="#fff8ed"/>
+    <path d="M41 268Q42 249 64 245M278 268Q278 250 256 245" stroke="#fff6ed" stroke-width="2.6"/>
+    <path d="M80 241Q88 262 92 291M240 241Q232 262 228 291" stroke="#201c2b" stroke-width="6"/>
+    <path d="M80 242Q87 264 90 283M240 242Q233 264 230 283" stroke="#736879" stroke-width="1.4"/>
+    <path d="M90 283C107 286 132 296 160 307C188 296 213 286 230 283Q239 306 238 331L234 377H86L82 331Q81 306 90 283Z" fill="url(#m-cloth)" stroke="#211c2a" stroke-width="2"/>
+    <path d="M91 286Q118 293 160 311Q204 292 228 286" stroke="#777082" stroke-width="1.35"/>
+    <path d="M89 297L102 329L89 315Q86 332 108 362L88 371L83 327M230 295L223 321L233 311Q231 341 213 367L233 369L237 324M112 341Q146 355 193 334Q162 354 142 357Z" fill="#1f1d2b" opacity=".6"/>
+  </g>
+  <g data-part="head">
+    <g data-part="back">
+      <path d="M66 107C72 47 111 25 156 26C217 23 248 62 251 116Q257 148 268 179Q277 201 260 211Q267 207 265 190Q257 219 270 229Q256 228 252 219Q249 236 227 239L231 229Q221 240 203 240Q209 237 210 230Q198 237 185 228L188 204H126L130 231Q113 226 100 239L98 227Q84 242 65 236Q69 235 69 231Q55 238 46 233Q65 220 54 191Q51 211 60 218Q40 213 48 182Q62 148 66 107Z" fill="#211d2a" stroke="#1a1724" stroke-width="1.8"/>
+      <path d="M63 151Q31 215 66 222Q54 211 60 201Q63 230 80 233L85 173M256 158Q272 202 254 220Q264 213 263 211Q264 226 277 231Q258 228 256 222Q247 239 227 239L235 186" fill="#393346"/>
+      <path d="M66 132C65 151 30 191 54 216M250 119C262 155 289 198 262 215M59 158Q41 199 49 206M246 192Q256 224 234 238" stroke="url(#m-rim)" stroke-width="1.6"/>
+      <path d="M90 189Q94 235 132 230L120 224Q107 219 104 190M204 198Q198 226 182 229Q209 231 228 213" fill="#181622"/>
+    </g>
+    <path d="M97 148C81 132 73 151 83 172Q88 184 104 181M223 148C239 132 247 151 237 172Q232 184 216 181" fill="#efb4ac" stroke="#724351" stroke-width="1.5"/>
+    <path data-part="face" d="M91 128C88 71 121 55 160 55S232 71 229 128L224 167Q222 188 206 199C195 207 169 222 160 222C151 222 125 207 114 199Q98 188 96 167Z" fill="url(#m-skin)" stroke="#8d555b" stroke-width="1.45"/>
+    <path d="M95 122L100 158Q102 135 111 112L118 128L124 105Q129 129 143 140L141 128Q151 142 172 138L170 102Q178 122 193 128L187 116Q201 132 214 136L217 154L226 110L206 64L110 73Z" fill="#df9d98" opacity=".39"/>
+    <g data-part="features">
+      <ellipse cx="117" cy="176" rx="21" ry="11.5" fill="url(#m-blush)" opacity=".73"/>
+      <ellipse cx="203" cy="176" rx="21" ry="11.5" fill="url(#m-blush)" opacity=".73"/>
+      <g data-part="blushing" opacity="0">
+        <ellipse cx="160" cy="174" rx="63" ry="16" fill="url(#m-blush)"/>
+        <ellipse cx="120" cy="177" rx="21" ry="13" fill="url(#m-blush)"/>
+        <ellipse cx="200" cy="177" rx="21" ry="13" fill="url(#m-blush)"/>
+      </g>
+      <path d="M111 174l-2 4m7-5-2 5m7-4-2 5m7-4-2 4m72-6-2 5m7-5-2 5m7-5-2 5m7-5-2 4" stroke="#d28183" stroke-width=".95" opacity=".64"/>
+      <path data-part="browL" d="M104 123Q119 109 140 120Q138 122 135 121Q119 116 104 123Z" fill="#4c3542"/>
+      <path data-part="browR" d="M216 123Q201 109 180 120Q182 122 185 121Q201 116 216 123Z" fill="#4c3542"/>
+      <g data-part="eyes">
+        <g clip-path="url(#m-eyes)">
+          <path d="M94 123H226V170H94Z" fill="url(#m-sclera)"/>
+          <g data-part="irisSize">
+            <g data-part="pupils">
+              <use xlink:href="#m-iris-detail" x="126.5" y="149.3"/>
+              <use xlink:href="#m-iris-detail" x="193.5" y="149.3"/>
+            </g>
+          </g>
+        </g>
+        <use xlink:href="#m-lashes"/><use xlink:href="#m-lashes" transform="translate(320 0) scale(-1 1)"/>
+      </g>
+      <g data-part="shut" opacity="0" stroke="#351e2c" stroke-width="3">
+        <path data-part="lidL" d="M105 150Q124 163 144 150"/>
+        <path data-part="lidR" d="M176 150Q196 163 215 150"/>
+        <path d="m111 153-8-7m12 8-8-2m102 1 8-7m-12 8 8-2" stroke-width="1.55"/>
+      </g>
+      <path d="M159 166Q159 172 156.5 174Q157 176 160 176" fill="#ecb2a0"/>
+      <path d="M158 174l1 1.7" stroke="#bc756e" stroke-width="1.2"/>
+      <path d="M160 172l.3-2" stroke="#fff" stroke-width="1.8"/>
+      <g data-part="mouth">
+        <path d="M156 202Q160 203.5 164 202" stroke="#efb8b0" stroke-width="1.3"/>
+        <path data-part="lip" d="M153 197Q160 196 167 197" stroke="#8d5055" stroke-width="1.75"/>
+        <g data-part="yawn" opacity="0">
+          <path d="M152 197C152 184 168 184 168 197Q168 208 160 208Q152 208 152 197" fill="#844455" stroke="#78404b" stroke-width="1.55"/>
+          <path d="M154 201Q160 197 166 201Q161 212 154 201" fill="#e39398"/>
+        </g>
+      </g>
+      <g data-part="puffed" opacity="0" stroke="#e3938a" stroke-width="1.3">
+        <path d="M119 181q-6 4-1 10m83-10q6 4 1 10"/>
+      </g>
+    </g>
+    <g data-part="hair">
+      <!-- Split fringe and a narrow band of reflected light. -->
+      <path d="M66 148Q56 93 82 57C98 34 125 16 154 22C181 17 212 29 231 55Q258 91 251 157L222 167Q219 136 204 118L213 137Q195 124 186 104Q187 119 192 126Q177 117 168 91L171 134Q163 135 158 133L154 128L155 135Q144 134 136 113L131 100Q131 119 139 135Q125 124 123 93L117 122Q112 120 110 99Q107 124 98 144L91 163Z" fill="url(#m-black)" stroke="#211c29" stroke-width="1.8"/>
+      <path d="M78 71Q110 16 159 24C130 29 105 42 94 71L93 62L87 77L85 68L77 88ZM171 24Q214 26 236 73L221 57Q210 44 194 41L200 47Q183 33 171 24" fill="#767582" opacity=".31"/>
+      <path d="M156 27Q136 44 139 79Q144 43 156 27M154 39Q147 85 166 118Q154 84 154 39M164 52Q166 88 181 115L170 101Q162 83 164 52M193 57Q191 89 213 125L201 112Q215 144 225 146L201 88L203 109Q196 97 193 57M124 54Q113 83 119 112L122 93Q127 116 131 120Q119 81 131 58Q126 63 123 73Z" fill="#23212d" opacity=".63"/>
+      <path d="M96 63Q107 57 113 57L108 67L119 61L116 71L110 72L109 67L102 72L102 69L92 77ZM122 67L125 58L128 62L133 58L131 67L128 70L129 65ZM140 61Q144 59 151 60L152 64L145 64L142 69ZM171 62L176 65L176 60L187 65L190 73L182 69L181 72ZM196 67L202 70L200 65L215 73L222 86L209 78L209 81L199 77Z" fill="url(#m-reflection)" opacity=".45"/>
+      <path d="M97 67l7-4m7-2 3-1m85 10 6 3m5 1 4 2" stroke="#b7b4c6" opacity=".41" stroke-width="1.4"/>
+      <path d="M107 114Q107 69 119 48M115 113Q111 93 115 77M128 84Q134 121 147 132M157 121Q144 101 143 83M167 86L176 126M185 111Q179 94 177 80M209 131Q191 106 188 91" stroke="#292634" stroke-width="1.2"/>
+      <path d="M110 85Q111 115 102 131Q110 121 112 103M126 93Q128 124 141 139Q130 130 126 112M135 99Q143 121 157 135Q143 126 137 115M169 86Q175 124 185 129Q178 123 169 105M194 102Q202 124 214 135L201 130" fill="#292633"/>
+      <path d="M72 83Q98 22 151 22M165 22Q221 21 244 89" stroke="url(#m-rim)" stroke-width="1.65"/>
+      <g data-part="tuft">
+        <path d="M109 37Q135 14 166 24M159 23Q192 14 214 40M86 63Q98 38 119 32" stroke="#777283" stroke-width="1.15"/>
+        <path d="M159 23Q132 22 118 52Q134 30 159 23M161 24Q182 23 202 54Q182 29 161 24" fill="#454550"/>
+      </g>
+      <g data-part="leftLock">
+        <path d="M100 55Q89 81 99 123Q96 151 110 180Q102 174 99 165C101 195 99 233 125 253Q110 249 102 237Q99 258 114 273Q90 258 85 216L84 236Q68 220 68 201Q63 225 51 226C66 203 55 156 65 105Q68 83 80 67" fill="url(#m-strand)"/>
+        <path d="M98 84Q102 123 97 143Q99 164 110 180L101 171C104 219 101 232 124 254Q106 245 102 237Q98 254 115 273Q94 258 88 229M88 224L85 236Q71 225 68 201L65 212Q61 224 51 226C69 199 52 140 69 92" stroke="#211e2a" stroke-width="1.8"/>
+        <path d="M72 101Q62 165 74 211Q69 172 75 144L76 173Q81 152 79 128L84 141L80 101L77 123L75 111Z" fill="url(#m-reflection)" opacity=".51"/>
+        <path d="M93 98Q88 138 98 173Q86 151 93 98M91 162Q100 175 98 202L95 192Q103 249 113 258Q79 225 91 162M75 180Q83 223 89 228Q85 188 75 180" fill="#1c1a27"/>
+        <path d="M91 151C86 184 89 236 103 251M96 115Q99 143 93 156M68 135Q63 197 76 217" stroke="#686277" stroke-width="1.1" opacity=".55"/>
+        <path d="M72 85Q61 113 62 154Q58 196 47 207M79 183Q74 216 92 236" stroke="url(#m-rim)" stroke-width="1.5"/>
+        <path d="M98 151Q100 186 117 196Q106 187 102 161M68 162Q58 196 63 215Q55 201 65 163" fill="#25222e"/>
+      </g>
+      <g data-part="rightLock">
+        <path d="M210 65Q234 85 250 107Q257 150 260 177Q267 212 275 218Q262 218 257 198Q251 228 239 234L238 224Q233 235 223 243L224 226Q216 261 195 272Q210 252 208 233Q202 244 189 248Q218 219 219 170L210 178Q224 150 219 119L214 99" fill="url(#m-strand)"/>
+        <path d="M248 97Q260 140 260 177Q267 212 275 218Q262 218 257 198Q251 228 239 234L238 224Q233 235 223 243L224 226Q216 261 195 272Q210 252 208 233Q202 244 189 248Q218 219 219 170L210 178Q225 146 218 122" stroke="#1d1a28" stroke-width="1.8"/>
+        <path d="M222 113Q232 161 221 190Q230 182 230 170Q226 230 205 259Q215 221 215 204L224 161M237 136Q243 204 226 234Q253 207 237 136M255 160Q261 182 251 210Q254 171 240 111Z" fill="#1e1c29"/>
+        <path d="M228 93Q236 114 233 155L237 142L240 153Q244 135 240 113L237 119L237 104L233 117L233 102M249 129Q252 161 249 190L245 190Q249 161 244 142" fill="url(#m-reflection)" opacity=".44"/>
+        <path d="M235 107Q241 154 234 181M252 150Q257 206 241 221M221 175Q219 230 208 244" stroke="#746981" stroke-width="1.1" opacity=".48"/>
+        <path d="M244 85Q253 105 257 147Q260 179 273 196M256 177Q259 209 245 232" stroke="url(#m-rim)" stroke-width="1.6"/>
+        <path d="M222 156Q218 181 203 194Q207 193 221 172M235 176Q242 222 226 251Q245 229 235 176" fill="#322d3c"/>
+      </g>
+    </g>
+    <g data-part="phones" opacity="0">
+      <path d="M64 130C54-25 266-25 256 130" stroke="#211d2e" stroke-width="14"/>
+      <path d="M63 128C52-27 268-27 257 128" stroke="url(#m-lilac)" stroke-width="9"/>
+      <path d="M64 92C72 45 112 11 166 10" stroke="#faf3ff" stroke-width="2.1"/>
+      <path d="M62 101L62 136M258 101L258 136" stroke="#4e435e" stroke-width="6"/>
+      <path d="M61 108v19m198-19v19" stroke="#e4d1f6" stroke-width="2"/>
+      <use xlink:href="#m-cup" transform="rotate(-6 60 154)"/>
+      <use xlink:href="#m-cup" transform="translate(320 0) scale(-1 1) rotate(-6 60 154)"/>
+    </g>
+  </g>
+  <!-- This group shares the shoulder transform. Each forearm is traced between its
+       elbow and wrist in that space, and its hand rotates about the wrist. -->
+  <g data-part="arms">
+    <g data-part="raisedR" opacity="0">
+      <path data-part="foreRJoin" fill="#ffe9db"/>
+      <path data-part="foreR" fill="url(#m-limb)" stroke="#92575a" stroke-width="1.02"/>
+      <path data-part="shadeR" fill="#f3bbae"/>
+      <path data-part="shineR" fill="#fff8ec"/>
+      <g data-part="wristR">
+        <path data-part="rubShadowR" d="M-19 -53Q13 -79 20 -69Q41 -42 18 -23L0 -20Z" stroke="none" fill="#a6465c" opacity="0"/>
+        <use data-part="rubR" xlink:href="#m-rub-hand" x="-60" y="-110" opacity="0"/>
+        <path data-part="cupShadowR" d="M-15 -39L-6 -77L18 -89L-2 -60L31 -85L4 -49L37 -73L11 -38L36 -57L16 -28Z" stroke="none" fill="#a6465c" opacity="0"/>
+        <use data-part="cupR" xlink:href="#m-cupped-hand" x="-60" y="-110" opacity="0"/>
+        <path data-part="coverShadowR" d="M-16 -37L-13 -91Q-7 -96 -8 -82L6 -96L5 -81L17 -89L10 -57L28 -77L18 -36Z" stroke="none" fill="#a6465c" opacity="0"/>
+        <use data-part="coverR" xlink:href="#m-yawn-hand" x="-60" y="-110" opacity="0"/>
+        <use data-part="gripR" xlink:href="#m-cup-grip" x="-44" y="-210"/>
+        <!-- A contact shadow settles on the cheek only at the end of the reach. -->
+        <path data-part="cheekContact" opacity="0" transform="translate(-103 -245)" stroke="none" fill="#ac545c"
+          d="M90.57 180.7L106.17 165.11Q123.98 163.23 130.18 166.94Q129.06 171.09 121.59 171.65L107.64 173.21L101.53 181.76L114.51 174.59L127.11 177.38L138.36 184.73Q136.49 189.53 124.62 184.41L114.54 184.47L108.74 190.23L115.3 188.39L125.67 192.13L132.08 200.53Q130.21 203.66 121.22 196.59L115.62 196.31L112.23 200.15Q130.86 200.34 125.42 219.63L109.51 221.55Z"/>
+        <!-- The thumb passes behind the fingers, disappearing behind the jaw at contact. -->
+        <g data-part="supportThumb" opacity="0">
+          <path d="M-13 -39C-7 -49 0 -59 3 -67Q6 -78 11 -76C16 -74 14 -64 13 -59L13 -37Z" fill="#eeb7a9" stroke="#92575a" stroke-width=".84"/>
+          <path d="M10 -74Q14 -73 12 -65L8 -52L-1 -49L6 -58Z" fill="#da928b"/>
+        </g>
+        <use data-part="support" xlink:href="#m-cheek" x="-105" y="-247" opacity="0"/>
+      </g>
+    </g>
+    <g data-part="raisedL" opacity="0" transform="translate(320 0) scale(-1 1)">
+      <path data-part="foreLJoin" fill="#ffe9db"/>
+      <path data-part="foreL" fill="url(#m-limb)" stroke="#92575a" stroke-width="1.02"/>
+      <path data-part="shadeL" fill="#f3bbae"/>
+      <path data-part="shineL" fill="#fff8ec"/>
+      <g data-part="wristL">
+        <path data-part="rubShadowL" d="M-19 -53Q13 -79 20 -69Q41 -42 18 -23L0 -20Z" stroke="none" fill="#a6465c" opacity="0"/>
+        <use data-part="rubL" xlink:href="#m-rub-hand" x="-60" y="-110" opacity="0"/>
+        <path data-part="cupShadowL" d="M-15 -39L-6 -77L18 -89L-2 -60L31 -85L4 -49L37 -73L11 -38L36 -57L16 -28Z" stroke="none" fill="#a6465c" opacity="0"/>
+        <use data-part="cupL" xlink:href="#m-cupped-hand" x="-60" y="-110" opacity="0"/>
+        <path data-part="coverShadowL" d="M-16 -37L-13 -91Q-7 -96 -8 -82L6 -96L5 -81L17 -89L10 -57L28 -77L18 -36Z" stroke="none" fill="#a6465c" opacity="0"/>
+        <use data-part="coverL" xlink:href="#m-yawn-hand" x="-60" y="-110" opacity="0"/>
+        <use data-part="gripL" xlink:href="#m-cup-grip" x="-44" y="-210"/>
+      </g>
+    </g>
+    <!-- Left hand is tucked behind the right upper arm. The right hand lies
+         on the left bicep with the thumb hidden on the far side. -->
+    <g data-part="folded" opacity="0" stroke="#844e55" stroke-width="1.5">
+      <g data-part="foldFar">
+        <path d="M267 363C262 375 253 380 235 381C201 380 158 366 113 346L94 333L113 317Q129 315 168 310C197 306 226 318 244 327" fill="url(#m-far)"/>
+        <path d="M118 343C148 359 179 367 213 372Q241 378 257 365C250 385 221 381 196 375Q144 364 126 351Z" fill="#cc7d7c" opacity=".42" stroke="none"/>
+        <path d="M215 316Q231 320 244 327" stroke="#bb706c" stroke-width="1.1"/>
+      </g>
+      <g data-part="foldNear">
+        <g transform="translate(72 0) scale(.968 1) translate(-72 0)">
+          <!-- A tucked thumb, with the four fingers draped over the opposite arm. -->
+          <path d="M98 363Q155 348 195 314C216 312 230 302 243 308L261 322Q268 324 266 317Q279 320 277 311Q285 308 281 300L269 284L225 286L169 309Z" fill="#823e50" opacity=".22" stroke="none"/>
+          <!-- Draw one line from the elbow, across the heel and around all four fingertips. -->
+          <path d="M48.24 351C52.4 365 62 370 74 370
+            C111 367 156 325 198 310.4
+            C210.34 305.98 220.44 307.64 234.37 309.51
+            L244.17 311.53
+            Q246.15 312.02 247.91 313.12
+            L255.28 318.14
+            C257.64 319.92 264.86 320.44 261.68 316.95
+            L253.04 308.01
+            Q251.31 306.18 249.44 305.17
+            L244.84 302.63
+            L257.42 305.25
+            L265.58 311.08
+            C269.21 313.86 278.03 315.4 273.51 310.08
+            L267.26 302.75
+            Q266.13 301.55 264.62 300.54
+            L255.3 294.66
+            L266.32 296.63
+            L273.2 301.6
+            C276.08 303.83 284.54 305.27 280.15 299.9
+            L273.22 291.97
+            Q271.81 290.21 270.08 289.32
+            L256.65 282.78
+            L267.63 283.94
+            C272.44 286.56 283.56 289.77 278.91 284.05
+            C275.16 280.48 272.61 279.66 268.15 277.51
+            L255.17 271.74
+            Q252.69 270.65 249.22 270.49
+            C238.03 269.91 229.43 270.67 221.7 271.63
+            C212.32 273.42 205.3 282.52 190.46 287.3
+            C154.69 298.81 110.19 298.94 78 319" fill="url(#m-cross)" stroke-width="1.02"/>
+          <path d="M49.17 351Q55.19 365.08 72.91 364C103.14 362.13 148.02 331.23 171.37 321.12C127.14 346.64 100.66 365.74 74 369.27Q55.97 369.53 49.17 351M177.26 318.56C204.18 303.95 209.78 308.29 216.15 303.95Q213.96 306.15 210.73 307.28Q226.16 303.37 245.62 310.04L258.92 318.62Q251.31 315.72 245.58 311.33C226.35 306.74 208.4 309.17 199.35 309.34M224.18 298.57Q237.81 299.33 244.84 302.63L256.64 304.76Q240.71 296.51 224.18 298.57M227.89 289.17Q243.81 290.35 255.3 294.66L265.82 296.31L248.81 290.63Q240.57 288.24 227.89 289.17M226.47 279.41Q248.79 279.64 256.65 282.78L267.21 283.74Q259.11 278.15 226.47 279.41" stroke="none" fill="#e9a79a" opacity=".66"/>
+          <path d="M256.65 282.78Q250.82 280.44 246.44 280.28L226.47 279.41M255.3 294.66Q251.48 292.47 247.39 291.97L227.89 289.17M244.84 302.63Q239.09 299.72 235.39 299.42L224.18 298.57" stroke="#aa6362" stroke-width=".67"/>
+          <path d="M222.32 277.27Q216.63 278.41 215.89 284.72Q217.44 279.14 222.32 277.27M217.58 287.93Q213.32 291.66 214.99 294.72Q214.62 291.12 217.58 287.93M190.23 293.69Q195.36 294.42 200.4 291.78Q194.57 293.66 190.23 293.69" fill="#d68c7e" stroke="none"/>
+          <g fill="#fadad1" stroke="#bf8379" stroke-width=".39">
+            <path d="M278.92 285.18Q276.73 282.16 270.86 279.46Q272.42 283.68 279.35 285.23Z"/>
+            <path d="M280.23 301.35L274.75 294.47Q275.29 299.74 280.72 301.22Z"/>
+            <path d="M273.64 311.45L268.11 304.71Q268.11 309.18 273.91 311.4Z"/>
+            <path d="M261.59 317.76L256.25 312.17Q256.13 315.43 261.76 317.77Z"/>
+          </g>
+          <path d="M100 314Q126 304 160 301Q126 309 110 314L114 311M207 284Q217 276 229 274Q218 277 207 284M229 284L236 284.13L231 285Z" fill="#fffaf1" stroke="none"/>
+        </g>
+      </g>
+
+    </g>
+  </g>
+</g>
+<g data-part="effects">
+  <g data-part="annoyed" opacity="0" stroke="#ec9aac" stroke-width="3.7">
+    <path d="M245 50q9 1 10-9m6 1q-1 8 9 10m-26 5q9 0 10 9m6 0q0-8 10-8"/>
+  </g>
+  <g data-part="sleep" opacity="0" stroke="#d6c3ee" stroke-width="3.2">
+    <path d="M246 67l10-2-7 13 11-2m1-33 15-3-11 18 16-3"/>
+  </g>
+  <!-- Sleep and wake are separate from the brief sleepy blink in the bored set. -->
+  <g data-part="dream" opacity="0">
+    <g data-part="moon">
+      <path d="M57 20A21.2 21.2 0 1 0 76 52C53 55 45 35 57 20Z" fill="#ffe5a9" stroke="#fff1d7" stroke-width="1.4"/>
+      <path d="M39 35Q35 49 50 56Q40 48 39 35Z" fill="#f3b980"/>
+      <path d="M68 21Q69 30 76 31Q69 32 68 41Q67 32 60 31Q67 30 68 21M25 60L27 64L31 66L27 68L25 72L23 68L19 66L23 64Z" fill="#e0c9ff"/>
+      <circle cx="85" cy="39" r="2.1" fill="#faf0ff"/>
+    </g>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path data-part="zSmall" d="M69 91l8-2-5 10 9-2" stroke="#d7b8ff" stroke-width="3.1"/>
+      <path data-part="zLarge" d="M44 72l13-2-10 17 14-2" stroke="#eee3ff" stroke-width="4.1"/>
+    </g>
+  </g>
+  <g data-part="wakeLight" opacity="0">
+    <path d="M252 53Q254 67 265 69Q254 71 252 85Q250 71 239 69Q250 67 252 53Z" fill="#fff3c6" stroke="#f9d797" stroke-width="1.1"/>
+    <path d="M271 77Q272 85 279 87Q272 89 271 97Q270 89 263 87Q270 85 271 77M48 80Q50 91 58 93Q50 95 48 106Q46 95 38 93Q46 91 48 80" fill="#ffe4a5"/>
+    <path d="M68 60l-5-15M54 68L42 57M279 58l8-7" stroke="#ffdfb3" stroke-width="4.1"/>
+    <circle cx="285" cy="74" r="2.7" fill="#fdf1de"/>
+  </g>
+  <g data-part="fluster" opacity="0" stroke="#f6b3c6" stroke-width="3">
+    <path d="M53 73l-10-9m15 1-5-11m-6 26-11-5m232-2 9-9m-15 1 5-11m7 26 10-5"/>
+  </g>
+</g>
+</svg>

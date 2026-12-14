@@ -1,0 +1,30 @@
+[package]
+name = "musika"
+version = "0.5.2"
+description = "Musika desktop player for Navidrome"
+license = "GPL-3.0-only"
+repository = "https://github.com/chris-cozy/musika"
+edition = "2021"
+rust-version = "1.95"
+[build-dependencies]
+tauri-build = {version="2",features= [] }
+[dependencies]
+tauri = {version="2",features= ["tray-icon", "macos-private-api"] }
+tauri-plugin-single-instance="2"
+serde= {version="1",features= ["derive"] }
+serde_json="1"
+reqwest= {version="0.13",default-features=false,features= ["json", "query", "form", "native-tls"] }
+tokio= {version="1",features= ["rt-multi-thread", "time", "macros", "sync", "fs"] }
+keyring= {version="3.6.3",features= ["windows-native", "apple-native"] }
+base64="0.22"
+rand="0.9"
+md5="0.8"
+souvlaki= {version="0.9.3",default-features=false}
+rodio= {version="0.22.2",default-features=false,features= ["playback", "mp3", "flac", "vorbis", "mp4", "wav"] }
+rustfft="6"
+stream-download= {version="0.25.2",default-features=false,features= ["reqwest-native-tls", "temp-storage"] }
+[profile.dev]
+debug=0
+[profile.release]
+strip=true
+codegen-units=16

@@ -1,0 +1,44 @@
+# Artwork and credits
+
+The Musika contributors created the waveform mark, theme and Mika rig. The original visual assets are distributed with the project under [GPLv3 only](LICENSE). Third-party fonts, interface icons and libraries keep their [own licenses](src-tauri/notices).
+
+| Artwork | Source and use |
+| --- | --- |
+| Musika icon | [Waveform mark](public/mark.svg) and [desktop icons](src-tauri/icons) |
+| Dusk | [Mountain wallpaper](public/dusk.png) displayed behind the translucent panels |
+| Preview covers | [Nine illustrated sleeves](public/sleeves.png) arranged as a single 3 × 3 image |
+| Mika | [Layered vector portrait](src/mascot/musika.svg) and [animation controller](src/mascot/motion.ts) |
+| Documentation | [Screenshots and animation](docs/images) from the app with fictional library data |
+
+Dusk and the fictional album covers were generated with OpenAI image tools for Musika. The wallpaper draws on Japanese woodblock landscapes and the colors of Catppuccin Mocha. A connected library displays artwork supplied by the user's server. No music or external library is bundled.
+
+Regenerate the platform icons from the project root with `npm run tauri -- icon public/mark.svg`.
+
+## Mika
+
+[The layered SVG](src/mascot/musika.svg) is a hand-authored, transparent chest-up anime portrait adapted from a user-provided character reference. Its 320 × 352 viewBox contains the neutral expression, lilac headphones, hands, crossed arms and facial details. The bundled SVG is the source artwork. All styles and gradients use local resources.
+
+Mika’s hand poses use separate silhouettes, shadows and nail shapes drawn in perspective. In the cheek pose the index follows the temple and the little finger overlaps the shaded palm. The thumb is behind the fingers on the way up. It tucks behind the jaw as a contact shadow appears. The hand reaches the jaw before the head settles and withdraws after the head rises. The cheek and headphone grips attach to the animated forearm at local y = 2, with vertical tangents at ±12 units (`wristRadius`). The shadow meets this seam 0.6 and 4.5 units inside the thumb side. The folded hand and forearm share one continuous outline. When adjusting a pose, check the outline, shadows and contact points at the midpoint of the gesture as well as the final frame.
+
+- [rig.ts](src/mascot/rig.ts) binds the named SVG layers to pose values. The shoulders and forearms share elbow coordinates. Both wrist edges are calculated from each hand’s rotation. The right hand is on the viewer’s left. The left ear grip is mirrored in shoulder space, with its own wrist target. The folded left hand tucks behind the right upper arm. Preserve the `data-part` names when revising the drawing.
+- [motion.ts](src/mascot/motion.ts) selects gestures, computes smooth pose weights and handles playback, reaction timing and secondary motion.
+- [gaze.ts](src/mascot/gaze.ts) converts pointer positions into face coordinates and eases the pupils toward nearby targets. Its tests cover rotated faces, small portraits, blinks and the return to an idle gaze.
+- [Companion.tsx](src/mascot/Companion.tsx) presents the same rig in the desktop window and separates dragging from click gestures.
+- [Mascot.tsx](src/mascot/Mascot.tsx) reads the player, schedules animation frames and suspends work on hide.
+- [motion.test.ts](src/mascot/motion.test.ts) exercises the controller and checks the rig against the actual SVG markup. The wake-up begins from the most recent pose, including an interrupted nod. It holds the headphones back until her hand clears her mouth.
+- [rig.test.ts](src/mascot/rig.test.ts) checks arm transitions, wrist alignment, contact with the head, and both elbow pivots.
+
+| State | Variations |
+| --- | --- |
+| Idle | Breath, double blink, curious tilt, glance |
+| Listening | Nod, sway, eyes closed, bounce |
+| Bored | Covered yawn, chin in hand, sleepy blink, cheek puff |
+| Clicked | Puff, folded arms, turned-away pout, blush |
+| Sleeping | Four combinations of head tilt and breathing tempo, with a crescent and drifting sleep marks |
+| Waking | Right eye, left eye, both eyes together, or alternating eyes, followed by a covered yawn and a blink |
+
+The three eye-rub and yawn hand drawings share a wrist with the existing forearm. The curled fingers follow a small ellipse at the closed lid. The open and cupped hands use different contact points on the mouth. Each pose mirrors to the other arm. The rig computes the wrist from the contact point in head space, so it follows head tilt, shoulder lift and head turns. The lips close as soon as the hand withdraws, including during an interruption.
+
+The 4.4-second wake-up reserves the first two seconds for the eye rub. The hand covers the yawn before the headset starts moving at 3.42 seconds. Separate shuffled sets choose the rub and the hand pose for each kind of yawn. [rig.test.ts](src/mascot/rig.test.ts) checks the wrist seams, hand contacts, interruptions and visible SVG layers.
+
+The native timer in `src-tauri/src/mika.rs` tracks elapsed silence across both portraits. [Mascot.tsx](src/mascot/Mascot.tsx) stops cursor sampling while Mika sleeps and draws at a reduced rate after she settles. Gesture timings and the delay options live in [motion.ts](src/mascot/motion.ts).

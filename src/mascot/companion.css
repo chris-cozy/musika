@@ -1,0 +1,84 @@
+.companion-window,
+html:has(.companion-window) {
+  background: transparent;
+  color-scheme: normal;
+}
+.floating-mika {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  color: #f1edff;
+  --rim: color-mix(in srgb, var(--accent) 55%, #272339);
+  filter: drop-shadow(0 3px 4px #13102055);
+}
+.floating-mika .mascot {
+  width: calc(100% - 10px);
+  height: calc(100% - 24px);
+  margin: 2px auto 0;
+  cursor: grab;
+  clip-path: ellipse(68% 59% at 50% 41%);
+}
+.floating-mika .mascot::before {
+  display: none;
+}
+.floating-mika .mascot svg {
+  filter: drop-shadow(0 1px 1px #fff9);
+}
+.floating-mika:active,
+.floating-mika .mascot:active {
+  cursor: grabbing;
+}
+.mika-bar {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #302b44, #191729);
+  box-shadow: inset 0 1px 0 #fff1;
+  border: 1px solid var(--rim);
+}
+.mika-label {
+  cursor: grab;
+  font-size: 14px;
+  font-weight: 620;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 75px;
+  height: 28px;
+}
+.mika-label svg {
+  color: var(--accent);
+}
+.mika-action {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff0c;
+  color: #d7d3ee;
+  overflow: hidden;
+  transition:
+    width 0.16s ease-out,
+    opacity 0.12s,
+    background 0.12s;
+}
+.mika-action:hover {
+  color: #181728;
+  background: var(--accent);
+}
+.floating-mika:not(:hover):not(:focus-within) .mika-action {
+  opacity: 0;
+  width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mika-action {
+    transition: none;
+  }
+}

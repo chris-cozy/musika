@@ -1,0 +1,358 @@
+import type { Frame } from './motion'
+const num = (v: number) => String(Math.round(v * 100) / 100)
+const shift = (x: number, y: number) => 'translate(' + num(x) + ' ' + num(y) + ')'
+const rotate = (angle: number, x: number, y: number) =>
+  'rotate(' + num(angle) + ' ' + x + ' ' + y + ')'
+const scale = (x: number, y: number, cx: number, cy: number) =>
+  shift(cx, cy) + ' scale(' + num(x) + ' ' + num(y) + ') ' + shift(-cx, -cy)
+
+// Positions are local to the shoulders. Both sides use the same coordinates,
+// mirrored for her left arm. The two independent targets follow head rotation.
+type Point = { x: number; y: number }
+function around(p: Point, center: Point, angle: number): Point {
+  const theta = (angle * Math.PI) / 180
+  const x = p.x - center.x,
+    y = p.y - center.y
+  return {
+    x: center.x + x * Math.cos(theta) - y * Math.sin(theta),
+    y: center.y + x * Math.sin(theta) + y * Math.cos(theta),
+  }
+}
+function ease(t: number) {
+  const u = Math.max(0, Math.min(1, t))
+  return u * u * (3 - 2 * u)
+}
+// Local edges in all raised hand paths meet this radius at y = wrist + 2.
+export const wristRadius = 12
+const pt = (x: number, y: number) => num(x) + ' ' + num(y)
+
+// Only one pair of arms is ever in front of the torso. Withdraw one wrist
+// below the crop before the next gesture starts, including on interrupted clicks.
+export function gestures(q: Frame) {
+  // The headset uses smoothstep. Recover linear travel before easing the
+  // approach, so the hands spend several frames at the cups in each direction.
+  const phase = Math.min(q.phones, 1 - q.phones)
+  const travel = phase === 0 ? 0 : (0.5 - Math.sin(Math.asin(1 - 2 * phase) / 3)) / 0.43
+  // Keep a single pair of forearms through interrupted and blended poses.
+  // The stronger gesture takes over only as the other wrist leaves the crop.
+  const rubbing = Math.max(q.rubR, q.rubL)
+  const covering = Math.max(q.coverR, q.coverL)
+  const occupied = Math.max(q.fold, q.chin, rubbing, covering)
+  const release = 0.4 * occupied
+  const reach = ease((travel - release) / (1 - release))
+  const remaining = (weight: number, other: number) => {
+    const n = weight - other - travel / 0.4
+    return n < 0.001 ? 0 : n
+  }
+  const support = remaining(q.chin, Math.max(q.fold, rubbing, covering))
+  const fold = remaining(q.fold, Math.max(q.chin, rubbing, covering))
+  const rub = remaining(rubbing, Math.max(q.fold, q.chin, covering))
+  const cover = remaining(covering, Math.max(q.fold, q.chin, rubbing))
+  return { reach, support, fold, rub, cover }
+}
+export function skeleton(q: Frame) {
+  const { reach, support, fold, rub, cover } = gestures(q)
+  const y = Math.max(-6, Math.min(13, q.y))
+  const tilt = 0.82 * q.tilt
+  const turn = q.turn * 0.8
+  const shoulderTilt = tilt * 0.18
+  const lift = q.shoulders * 0.55 - 4 * reach - 2 * fold
+  const spread = 1 + 0.055 * Math.sin(Math.PI * q.phones)
+  const bandY = -15 * (1 - q.phones)
+  function atHead(target: Point, mirror: boolean) {
+    const p = around(
+      { x: mirror ? 320 - target.x : target.x, y: target.y },
+      { x: 160, y: 211 },
+      tilt,
+    )
+    const local = around(
+      { x: p.x + q.x * 0.6, y: p.y + y * 0.62 - lift },
+      { x: 160, y: 258 },
+      -shoulderTilt,
+    )
+    return { x: mirror ? 320 - local.x : local.x, y: local.y }
+  }
+  function arm(mirror: boolean) {
+    const cheek = support > 0 && !mirror
+    const direction = mirror ? -1 : 1
+    const rubWeight = Math.min(rub, mirror ? q.rubL : q.rubR)
+    const coverWeight = Math.min(cover, mirror ? q.coverL : q.coverR)
+    const rubbing = rubWeight > 0
+    const covering = coverWeight > 0
+    const cupped = covering && q.cupped > 0.5 * coverWeight
+    const amount = cheek ? support : rubbing ? rubWeight : covering ? coverWeight : reach
+    const elbow = {
+      x:
+        74 +
+        (cheek ? 10 : covering ? (cupped ? 1 : 17) : rubbing ? -13 : -33) * amount +
+        (mirror ? 2 : -2) * fold,
+      y: 403 - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
+    }
+    let aim = cheek
+      ? { x: 109 + turn * 0.2, y: 250 }
+      : { x: 44 + 102 * (1 - spread), y: 210 + bandY }
+    let bend = 0
+    if (rubbing || covering) {
+      // Solve the wrist from a point on the hand, in the rotating face's
+      // coordinates. A little wrist rotation follows each knuckle stroke.
+      const sweep = mirror ? q.sweepL : q.sweepR
+      const roll = mirror ? q.rollL : q.rollR
+      bend = rubbing ? 13 + 4.3 * sweep + 2 * roll : q.coverAngle / Math.max(q.coverR, q.coverL)
+      const contact = rubbing
+        ? { x: 124 + direction * turn + 5.6 * sweep, y: 154 + y * 0.3 + 2.1 * roll }
+        : { x: 160 + direction * turn * 1.26, y: 202 + y * 0.3 + 3.2 * q.yawn }
+      const offset = around(
+        rubbing ? { x: 14, y: -64 } : cupped ? { x: 11, y: -64 } : { x: 2, y: -71 },
+        { x: 0, y: 0 },
+        bend,
+      )
+      aim = { x: contact.x - offset.x, y: contact.y - offset.y }
+    }
+    const target = atHead(aim, mirror)
+    const wrist = {
+      x: target.x + (cheek ? 21 : covering ? -14 : rubbing ? -16 : 28) * (1 - amount),
+      y: target.y * amount + (cheek ? 477 : 458) * (1 - amount),
+    }
+    const angle =
+      amount * ((tilt - shoulderTilt) * direction + bend) + (cheek ? 9 : 12) * (1 - amount)
+    return { amount, cheek, rubbing, covering, cupped, elbow, wrist, angle }
+  }
+  return {
+    reach,
+    support,
+    fold,
+    tilt,
+    turn,
+    y,
+    shoulderTilt,
+    lift,
+    spread,
+    bandY,
+    right: arm(false),
+    left: arm(true),
+  }
+}
+
+export function rig(root: HTMLElement) {
+  const parts = new Map(
+    Array.from(root.querySelectorAll<SVGElement>('[data-part]'), (el) => [el.dataset.part!, el]),
+  )
+  function attr(name: string, key: string, value: string) {
+    const node = parts.get(name)!
+    if (node.getAttribute(key) !== value) node.setAttribute(key, value)
+  }
+  const move = (name: string, value: string) => attr(name, 'transform', value)
+  const fade = (name: string, n: number) => attr(name, 'opacity', num(Math.max(0, Math.min(n, 1))))
+  function drawArm(side: 'R' | 'L', arm: ReturnType<typeof skeleton>['right']) {
+    const { elbow: e, wrist: w, angle, amount } = arm
+    // Both segments share the elbow; the deltoid keeps its shoulder tangent.
+    const outward = (74 - e.x) / 33
+    const inner = pt(84 - 12 * outward, 306)
+    attr(
+      'upper' + side,
+      'd',
+      'M69 241C41 245 ' +
+        pt(30 - 4 * outward, 262) +
+        ' ' +
+        pt(35 - 7 * outward, 295) +
+        'Q' +
+        pt(39 - 15 * outward, 326) +
+        ' ' +
+        pt(e.x - 23, e.y) +
+        'Q' +
+        pt(e.x, e.y + 22) +
+        ' ' +
+        pt(e.x + 23, e.y) +
+        'Q' +
+        inner +
+        ' 79 276',
+    )
+    attr(
+      'inner' + side,
+      'd',
+      'M79 276Q' +
+        pt(76 - 16 * outward, 316) +
+        ' ' +
+        pt(e.x + 15, e.y - 5) +
+        'L' +
+        pt(e.x + 23, e.y) +
+        'Q' +
+        inner +
+        ' 79 276',
+    )
+    fade('raised' + side, amount > 0 ? 1 : 0)
+    fade('grip' + side, amount <= 0 || arm.cheek || arm.rubbing || arm.covering ? 0 : 1)
+    fade('rub' + side, arm.rubbing ? 1 : 0)
+    fade('cover' + side, arm.covering && !arm.cupped ? 1 : 0)
+    fade('cup' + side, arm.cupped ? 1 : 0)
+    fade('cupShadow' + side, arm.cupped ? 0.16 * ease((amount - 0.92) / 0.08) : 0)
+    fade('rubShadow' + side, arm.rubbing ? 0.2 * ease((amount - 0.9) / 0.1) : 0)
+    fade(
+      'coverShadow' + side,
+      arm.covering && !arm.cupped ? 0.16 * ease((amount - 0.92) / 0.08) : 0,
+    )
+    if (amount <= 0) return
+    const wristPoint = (offset: number) => around({ x: w.x + offset, y: w.y + 2 }, w, angle)
+    const wr = wristPoint(-wristRadius)
+    const wl = wristPoint(wristRadius)
+    const tangent = (p: Point) => {
+      const a = (angle * Math.PI) / 180
+      const length = Math.min(27, Math.max(0, (e.y - w.y) * 0.186))
+      return pt(p.x - Math.sin(a) * length, p.y + Math.cos(a) * length)
+    }
+    const left = pt(wr.x, wr.y),
+      right = pt(wl.x, wl.y)
+    attr(
+      'fore' + side + 'Join',
+      'd',
+      'M' + left + 'L' + pt(w.x, w.y - 7) + 'L' + right + 'L' + pt(w.x, w.y + 7) + 'Z',
+    )
+    // The forearm widens below the wrist then tapers into the elbow.
+    // Bézier tangents at the wrist are shared with the heel of the hand.
+    const dx = e.x - w.x,
+      dy = e.y - w.y
+    const along = (offset: number, t: number) => pt(w.x + dx * t + offset, w.y + dy * t)
+    attr(
+      'fore' + side,
+      'd',
+      'M' +
+        left +
+        'C' +
+        tangent(wr) +
+        ' ' +
+        along(-26.4, 0.69) +
+        ' ' +
+        pt(e.x - 23, e.y) +
+        'Q' +
+        pt(e.x, e.y + 25) +
+        ' ' +
+        pt(e.x + 23, e.y) +
+        'C' +
+        along(24.6, 0.69) +
+        ' ' +
+        tangent(wl) +
+        ' ' +
+        right,
+    )
+    // Inset the shadow by half the outline width. Match both of the hand
+    // shadow's vertical tangents after rotation, even in the middle of a reach.
+    const outerShadow = wristPoint(-wristRadius + 0.6)
+    const innerShadow = wristPoint(-wristRadius + 4.5)
+    attr(
+      'shade' + side,
+      'd',
+      'M' +
+        pt(outerShadow.x, outerShadow.y) +
+        'C' +
+        tangent(outerShadow) +
+        ' ' +
+        along(-25.8, 0.69) +
+        ' ' +
+        pt(e.x - 22.4, e.y) +
+        'C' +
+        along(-17.2, 0.71) +
+        ' ' +
+        tangent(innerShadow) +
+        ' ' +
+        pt(innerShadow.x, innerShadow.y) +
+        'Z',
+    )
+    attr(
+      'shine' + side,
+      'd',
+      'M' +
+        along(-4, 0.14) +
+        'Q' +
+        along(-12, 0.57) +
+        ' ' +
+        along(-9, 0.72) +
+        'Q' +
+        along(-8, 0.58) +
+        ' ' +
+        along(-4, 0.5) +
+        'L' +
+        along(-5, 0.53) +
+        'Z',
+    )
+    move('wrist' + side, shift(w.x, w.y) + rotate(angle, 0, 0))
+  }
+  return (q: Frame) => {
+    root.dataset.mode = q.mode
+    root.dataset.variation = String(q.variant)
+
+    const { right, left, support, fold, tilt, turn, y, shoulderTilt, lift, spread, bandY } =
+      skeleton(q)
+    const shoulders = shift(0, lift) + rotate(shoulderTilt, 160, 258)
+    move('body', shift(q.x * 0.4, y * 0.38))
+    move('torso', shoulders)
+    move('arms', shoulders)
+    move('head', shift(q.x * 0.6, y * 0.62) + rotate(tilt, 160, 211))
+    move('back', rotate(-tilt * 0.12 + q.hair * 0.28, 160, 77))
+    move('face', shift(turn * 0.25, 0) + scale(1 + 0.046 * q.puff, 1, 160, 148))
+    move('features', shift(turn, y * 0.3) + scale(1 - Math.abs(turn) * 0.003, 1, 160, 147))
+    move('browL', shift(0, q.brow * 0.51) + rotate(q.brow * 1.2, 123, 120))
+    move('browR', shift(0, q.brow * 0.51) + rotate(-q.brow * 1.2, 197, 120))
+    fade('blushing', q.blush)
+    fade('puffed', q.puff)
+    fade('eyes', 5 - q.shut * 6)
+    const opening = Math.max(0.05, 1 - q.shut)
+    move('eyes', scale(1, opening, 160, 150))
+    // During the slow peek the lids slide across round irises.
+    move('irisSize', scale(1, 1 / Math.max(0.25, opening), 160, 150))
+    move('pupils', shift(q.look * 1.25, q.up))
+    fade('shut', q.shut * 6 - 4)
+    const lid = 163 - 25 * q.happy
+    attr('lidL', 'd', 'M105 150Q124 ' + num(lid - 4 * q.rubR + 2.5 * q.rollR) + ' 144 150')
+    attr('lidR', 'd', 'M176 150Q196 ' + num(lid - 4 * q.rubL + 2.5 * q.rollL) + ' 215 150')
+    move('mouth', shift(turn * 0.26, q.puff * 1.5) + scale(1 + q.happy * 0.54, 1, 160, 197))
+    attr(
+      'lip',
+      'd',
+      q.puff > 0.42
+        ? 'M154 198Q158 195 160 197Q162 195 166 198'
+        : 'M153 197Q160 ' + num(198 + 7 * q.happy - 7 * q.frown) + ' 167 197',
+    )
+    // Close the lips if a click or playback interrupts a covered yawn.
+    const palm = right.covering ? right.amount : left.covering ? left.amount : 0
+    const yawn = q.yawn * ease((palm - 0.89) / 0.1)
+    fade('lip', 1 - yawn * 3)
+    fade('yawn', yawn * 2)
+    move('yawn', scale(0.7 + yawn * 0.3, yawn, 160, 197))
+    move('hair', shift(turn * 0.37, y * 0.12))
+    move('tuft', rotate(q.hair * 0.9, 160, 30))
+    move('leftLock', rotate(-tilt * 0.18 + q.hair * 0.72 + q.bounce * 0.22, 86, 84))
+    move('rightLock', rotate(-tilt * 0.18 + q.hair * 0.72 - q.bounce * 0.22, 234, 84))
+    fade('phones', ease(q.phones * 2.7))
+    move('phones', shift(0, bandY) + scale(spread, 1, 160, 155))
+    drawArm('R', right)
+    drawArm('L', left)
+    fade('support', support > 0 ? 1 : 0)
+    fade('cheekContact', 0.17 * ease((support - 0.96) / 0.04))
+    fade('supportThumb', support > 0 && support < 0.97 ? 1 : 0)
+    move('supportThumb', scale(1, 1 - 0.94 * ease((support - 0.77) / 0.2), 0, -37))
+    fade('folded', fold > 0 ? 1 : 0)
+    move(
+      'foldNear',
+      shift(right.elbow.x - 72, right.elbow.y - 351) + rotate(57 * (1 - fold), 72, 351),
+    )
+    move(
+      'foldFar',
+      shift(76 - left.elbow.x, left.elbow.y - 363) + rotate(-56 * (1 - fold), 244, 363),
+    )
+    move('effects', shift(0, q.hair * 1.35))
+    fade('annoyed', q.annoyed)
+    fade('sleep', q.sleep)
+    fade('dream', q.dream)
+    if (q.dream > 0) {
+      move('moon', shift(0, -2.4 * q.drift) + rotate(5 * q.drift, 54, 41))
+      move('zSmall', shift(1.5 * q.drift, 4 * q.drift))
+      move('zLarge', shift(-1.3 * q.drift, -3.5 * q.drift))
+      fade('zSmall', 0.8 + 0.16 * q.drift)
+      fade('zLarge', 0.8 - 0.16 * q.drift)
+    }
+    fade('wakeLight', q.glimmer)
+    if (q.glimmer > 0)
+      move('wakeLight', scale(0.79 + 0.25 * q.glimmer, 0.72 + 0.32 * q.glimmer, 160, 141))
+    fade('fluster', q.fluster)
+  }
+}

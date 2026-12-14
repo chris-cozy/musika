@@ -1,0 +1,435 @@
+import { create } from 'zustand'
+import { isTauri, invoke, Channel } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { defaultWallpaper, restoreWallpaperPrefs } from './wallpaper'
+import { sessionLyrics } from './lyrics'
+import { needsSpectrum, defaultSleepMinutes, sleepOptions } from './mascot/motion'
+import {
+  empty,
+  preview,
+  editPreview,
+  api,
+  playlists,
+  type Login,
+  type Snapshot,
+  type View,
+  type Command,
+  type Item,
+  type Song,
+  type Sort,
+} from './model'
+export const desktop = isTauri(),
+  mac = /Mac/i.test(navigator.platform)
+export const companionWindow = desktop
+  ? getCurrentWindow().label === 'mika'
+  : location.hash === '#mika'
+export const defaults = {
+  ...defaultWallpaper,
+  accent: '#cba6f7',
+  opacity: 92,
+  tint: 24,
+  spectrum: true,
+  sensitivity: 100,
+  grid: true,
+  background: true,
+  mascot: true,
+  companion: false,
+  followEyes: true,
+  reactive: true,
+  intensity: 100,
+  idle: true,
+  sleepMinutes: defaultSleepMinutes,
+  reactions: true,
+}
+type Prefs = typeof defaults
+function preferences() {
+  try {
+    const prefs = {
+      ...defaults,
+      ...JSON.parse(localStorage.getItem('musika.style') || '{}'),
+    } as Prefs
+    if (!sleepOptions.includes(prefs.sleepMinutes)) prefs.sleepMinutes = defaultSleepMinutes
+    return { ...prefs, ...restoreWallpaperPrefs(prefs) }
+  } catch {
+    return defaults
+  }
+}
+type State = {
+  server: string
+  booting: boolean
+  modal: '' | 'login' | 'settings' | 'playlist'
+  account: number
+  listRevision: number
+  player: Snapshot
+  style: Prefs
+  view: View
+  trail: View[]
+  query: string
+  sort: Sort
+  favorites: Record<string, boolean>
+  playlists: Item[]
+  notice: string
+  refresh: number
+  wallpaper: string
+  connected: boolean
+  visible: boolean
+  focusMode: boolean
+  reduced: boolean
+  mikaQuietSince: number
+}
+const home: View = { name: 'Albums' }
+export const useApp = create<State>(() => ({
+  server: '',
+  booting: desktop,
+  modal: '',
+  player: companionWindow ? empty : preview,
+  style: companionWindow && desktop ? defaults : preferences(),
+  view: home,
+  trail: [],
+  query: '',
+  sort: 'newest',
+  favorites: {},
+  playlists: [],
+  account: 0,
+  listRevision: 0,
+  notice: '',
+  refresh: 0,
+  wallpaper: '',
+  connected: false,
+  visible: !companionWindow || !desktop,
+  focusMode: false,
+  reduced: false,
+  mikaQuietSince: performance.now(),
+}))
+export const set = useApp.setState,
+  get = useApp.getState
+let noticeTimer: number
+export function notify(msg: string) {
+  window.clearTimeout(noticeTimer)
+  set({ notice: msg })
+  noticeTimer = window.setTimeout(() => set({ notice: '' }), 4500)
+}
+export function navigate(v: View, forward = false) {
+  const s = get()
+  set({
+    focusMode: false,
+    view: v,
+    trail: forward ? [...s.trail, s.view] : [],
+    query: v.query || '',
+  })
+}
+export function focusPlaying(value = true) {
+  if (value) (document.activeElement as HTMLElement | null)?.blur()
+  set({ focusMode: value })
+}
+export function back() {
+  if (get().focusMode) {
+    focusPlaying(false)
+    return
+  }
+  const { trail } = get(),
+    v = trail.at(-1) || home
+  set({ view: v, trail: trail.slice(0, -1), query: v.query || '' })
+}
+export function search(query: string) {
+  if (get().focusMode) focusPlaying(false)
+  const { view, trail } = get()
+  if (!query.trim()) {
+    if (view.name === 'Search') back()
+    else set({ query })
+    return
+  }
+  set({
+    query,
+    view: { name: 'Search', query: query.trim() },
+    trail: view.name === 'Search' ? trail : [...trail, view],
+  })
+}
+export function control(a: Command) {
+  const s = get()
+  if (!s.server) {
+    if (['replace', 'toggle', 'playPlaylist'].includes(a.type)) {
+      set({ modal: 'login' })
+      return
+    }
+    set({ player: editPreview(s.player, a) })
+  } else invoke('control', { action: a }).catch((e) => notify(String(e)))
+}
+const pending = new Set<string>()
+export const starKey = (i: Song) => ('kind' in i ? i.kind : 'song') + ':' + i.id
+export async function favorite(i: Song) {
+  const s = get(),
+    key = starKey(i)
+  if (pending.has(key)) return
+  pending.add(key)
+  const on = !(s.favorites[key] ?? i.starred)
+  try {
+    if (s.server)
+      await api(on ? 'star' : 'unstar', {
+        [key.startsWith('album:') ? 'albumId' : key.startsWith('artist:') ? 'artistId' : 'id']:
+          i.id,
+      })
+    if (s.server === get().server)
+      set((t) => ({
+        favorites: { ...t.favorites, [key]: on },
+        refresh: t.view.name === 'Favorites' ? t.refresh + 1 : t.refresh,
+      }))
+  } catch (e) {
+    notify(String(e))
+  } finally {
+    pending.delete(key)
+  }
+}
+
+let snapshot = empty
+export let spectrum: number[] = []
+export let spectrumAt = -Infinity
+let listRequest = 0
+export async function updatePlaylists() {
+  const { server, account } = get()
+  const request = ++listRequest
+  try {
+    const list = await playlists(!!server)
+    if (get().account === account && request === listRequest) set({ playlists: list })
+    return list
+  } catch (e) {
+    if (account === get().account && request === listRequest) notify(String(e))
+    return null
+  }
+}
+function signedIn(server: string) {
+  sessionLyrics.clear()
+  spectrum = []
+  spectrumAt = -Infinity
+  set({
+    account: get().account + 1,
+    server,
+    focusMode: false,
+    connected: !!server,
+    player: server ? snapshot : preview,
+    modal: '',
+    view: home,
+    trail: [],
+    playlists: [],
+    favorites: {},
+    query: '',
+    booting: false,
+  })
+  artCache.clear()
+  void updatePlaylists()
+}
+export async function login(data: Login, remember: boolean) {
+  if (!desktop) throw Error('Open the Musika desktop app to connect to your server.')
+  snapshot = empty
+  const url = await invoke<string>('connect', { login: data, remember })
+  signedIn(url)
+}
+export async function logout() {
+  try {
+    if (desktop) await invoke('disconnect')
+  } catch (e) {
+    notify(String(e))
+  } finally {
+    signedIn('')
+  }
+}
+// Frame times and native uptime have different origins in each WebView.
+function quietStart(elapsedMs: number) {
+  return performance.now() - elapsedMs
+}
+
+export function interactMika() {
+  set({ mikaQuietSince: performance.now() })
+  if (desktop) void invoke('touch_mika').catch((e) => console.warn('Mika could not sync', e))
+}
+
+function mikaOptions(p: Prefs) {
+  const { companion, accent, idle, sleepMinutes, intensity, followEyes, reactions, reactive } = p
+  return { companion, accent, idle, sleepMinutes, intensity, followEyes, reactions, reactive }
+}
+let lastMika = ''
+let sending = Promise.resolve()
+function syncMika(style: Prefs) {
+  const options = mikaOptions(style)
+  const key = JSON.stringify(options)
+  if (key === lastMika) return
+  lastMika = key
+  sending = sending.then(async () => {
+    if (key !== lastMika) return
+    try {
+      await invoke('configure_mika', { options })
+    } catch (e) {
+      if (lastMika !== key) return
+      lastMika = ''
+      notify('Could not update Mika. ' + String(e))
+      if (options.companion) customize({ companion: false })
+    }
+  })
+}
+export function syncPrefs() {
+  const p = get().style
+  if (desktop) {
+    if (!companionWindow) syncMika(p)
+    void invoke('preferences', {
+      background: p.background,
+      spectrum: needsSpectrum(
+        companionWindow ? { ...p, mascot: true, spectrum: false } : p,
+        get().visible && !document.hidden,
+        get().reduced,
+      ),
+    }).catch((e) => notify(String(e)))
+  }
+}
+export function customize(delta: Partial<Prefs>) {
+  const style = { ...get().style, ...delta }
+  set({ style })
+  localStorage.setItem('musika.style', JSON.stringify(style))
+  syncPrefs()
+}
+export async function wallpaper(file?: File, restore = false) {
+  if (
+    file &&
+    (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 16 * 1024 * 1024)
+  ) {
+    notify('Choose a PNG, WebP or JPEG image up to 16 MB.')
+    return
+  }
+  try {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open('musika-appearance', 1)
+      r.onupgradeneeded = () => r.result.createObjectStore('data')
+      r.onsuccess = () => resolve(r.result)
+      r.onerror = () => reject(r.error)
+    })
+    const data = await new Promise<Blob | undefined>((resolve, reject) => {
+      const tx = db.transaction('data', restore ? 'readonly' : 'readwrite'),
+        store = tx.objectStore('data')
+      const req = restore
+        ? store.get('wallpaper')
+        : file
+          ? store.put(file, 'wallpaper')
+          : store.delete('wallpaper')
+      tx.oncomplete = () => resolve(restore ? (req.result as Blob) : file)
+      tx.onabort = () => reject(tx.error)
+    })
+    db.close()
+    const previous = get().wallpaper
+    set({ wallpaper: data ? URL.createObjectURL(data) : '' })
+    if (previous) URL.revokeObjectURL(previous)
+  } catch {
+    if (!restore) notify('Unable to save that wallpaper.')
+  }
+}
+export async function initialize() {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let shown = !companionWindow || !desktop
+  function updateVisibility() {
+    const visible = shown && !document.hidden
+    set({ visible, reduced: motion.matches })
+    if (!visible) {
+      spectrum = []
+      spectrumAt = -Infinity
+    }
+    syncPrefs()
+  }
+  set({ reduced: motion.matches })
+  motion.addEventListener('change', updateVisibility)
+  document.addEventListener('visibilitychange', updateVisibility)
+  if (!companionWindow) void wallpaper(undefined, true)
+  if (!desktop) {
+    if (!companionWindow) void updatePlaylists()
+    return
+  }
+  try {
+    await listen('mika-activity', () => set({ mikaQuietSince: performance.now() }))
+    const ch = new Channel<number[]>()
+    ch.onmessage = (b) => {
+      if (!get().visible) return
+      spectrum = b
+      spectrumAt = performance.now()
+    }
+    if (companionWindow) {
+      await listen<ReturnType<typeof mikaOptions>>('mika-options', ({ payload }) => {
+        shown = payload.companion
+        set({ style: { ...defaults, ...payload }, booting: false })
+        updateVisibility()
+      })
+      await listen<Pick<Snapshot, 'playing' | 'loading'> & { quietMs: number }>(
+        'mika-playback',
+        ({ payload }) => {
+          if (!payload.playing || payload.loading) {
+            spectrum = []
+            spectrumAt = -Infinity
+          }
+          const { quietMs, ...playback } = payload
+          set({ player: { ...empty, ...playback }, mikaQuietSince: quietStart(quietMs) })
+        },
+      )
+      await invoke('subscribe', { channel: ch })
+      await invoke('mika_ready')
+      return
+    }
+    await listen<{
+      queue: Snapshot
+      quietMs: number
+      playing: boolean
+      loading: boolean
+      format: string
+      error?: string
+    }>('playback', ({ payload }) => {
+      const { queue, quietMs, ...flags } = payload
+      if (
+        flags.loading ||
+        !flags.playing ||
+        queue.songs[queue.index]?.id !== snapshot.songs[snapshot.index]?.id
+      ) {
+        spectrum = []
+        spectrumAt = -Infinity
+      }
+      snapshot = { ...queue, ...flags }
+      set({ mikaQuietSince: quietStart(quietMs), ...(get().server ? { player: snapshot } : {}) })
+    })
+    await listen('toggle-mika', () => customize({ companion: !get().style.companion }))
+    await listen('hide-mika', () => customize({ companion: false }))
+    await listen<number>('progress', ({ payload }) => {
+      snapshot = { ...snapshot, position: payload }
+      if (get().server) set({ player: snapshot })
+    })
+    await listen<string>('warning', (e) => notify(e.payload))
+    await listen<boolean>('window-visible', ({ payload }) => {
+      shown = payload
+      updateVisibility()
+    })
+    await invoke('subscribe', { channel: ch })
+    updateVisibility()
+    const url = await invoke<string | null>('connect', { login: null, remember: true })
+    signedIn(url || '')
+  } catch (e) {
+    if (companionWindow) {
+      console.error('Mika could not open', e)
+      await getCurrentWindow().close()
+      return
+    }
+    signedIn('')
+    set({ modal: 'login' })
+    notify(String(e))
+  }
+}
+
+const artCache = new Map<string, Promise<string>>()
+export function cover(id: string, size: number) {
+  const key = size + '-' + id
+  let request = artCache.get(key)
+  if (request) {
+    artCache.delete(key)
+  } else {
+    request = invoke<string>('artwork', { id, size }).catch(() => {
+      artCache.delete(key)
+      return ''
+    })
+  }
+  artCache.set(key, request)
+  while (artCache.size > 140) artCache.delete(artCache.keys().next().value!)
+  return request
+}

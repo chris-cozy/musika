@@ -1,0 +1,87 @@
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="92" height="92" alt="">
+</p>
+
+<h1 align="center">Musika</h1>
+
+<p align="center">
+  A desktop player for your <a href="https://www.navidrome.org/">Navidrome</a> library, with a tiled Catppuccin interface and a little company from Mika.
+</p>
+
+<p align="center">
+  <a href="https://github.com/chris-cozy/musika/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/chris-cozy/musika?style=flat-square&amp;color=cba6f7&amp;labelColor=313244"></a>
+  <a href="LICENSE"><img alt="GPLv3" src="https://img.shields.io/badge/license-GPLv3-a6e3a1?style=flat-square&amp;labelColor=313244"></a>
+  <a href="#windows"><img alt="Windows x64 installer" src="https://img.shields.io/badge/Windows-x64-89b4fa?style=flat-square&amp;labelColor=313244"></a>
+  <a href="#macos"><img alt="macOS source build" src="https://img.shields.io/badge/macOS-source%20build-f5c2e7?style=flat-square&amp;labelColor=313244"></a>
+  <a href="https://github.com/chris-cozy/musika/actions/workflows/desktop.yml"><img alt="Desktop builds" src="https://github.com/chris-cozy/musika/actions/workflows/desktop.yml/badge.svg?event=push"></a>
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/chris-cozy/musika/releases/download/v0.5.2/Musika_0.5.2_x64-setup.exe">Download for Windows</a></strong> ·
+  <a href="docs/development.md#universal-macos-build">Build for macOS</a> ·
+  <a href="https://github.com/chris-cozy/musika/releases/tag/v0.5.2">Release notes</a> ·
+  <a href="docs/configuration.md">User guide</a>
+</p>
+
+![Musika's album gallery with the library on the left, playback queue on the right and transport controls below](docs/images/library.png)
+
+Musika streams from your own Navidrome server. Browse by cover, build a playlist, or press **N** to put the current album and lyrics front and center. Playback runs in Rust and continues when you close the window to the tray or menu bar.
+
+## Install
+
+### Windows
+
+1. Download the [v0.5.2 x64 installer](https://github.com/chris-cozy/musika/releases/download/v0.5.2/Musika_0.5.2_x64-setup.exe). This build is **unsigned**, so Windows may show an unknown publisher warning. [Checksums and source](https://github.com/chris-cozy/musika/releases/tag/v0.5.2) are available with the release.
+2. If you're updating, right-click the tray icon and choose **Quit Musika** first.
+3. Run the installer, then open **Musika** from the Start menu. The installer uses the Microsoft Edge WebView2 runtime.
+
+### macOS
+
+The first public release provides [source-build instructions for Intel and Apple Silicon](docs/development.md#universal-macos-build). Build on a Mac with Xcode. The local build uses an ad-hoc signature. There is no signed and notarized Mac download for this release.
+
+### Connect your library
+
+Musika opens with a silent demo library so you can explore without signing in. To play music, select **Connect**, enter your Navidrome server URL including any subpath, and use an API key or your username and password. Prefer HTTPS. **Remember** saves your login in Windows Credential Manager or macOS Keychain.
+
+## Listen and organize
+
+- **Library** · Search albums, artists and tracks, sync favorites, and switch between covers and compact rows.
+- **Now Playing** · Follow synchronized lyrics supplied by your server. Click a timed line to seek, or browse the queue when lyrics are unavailable.
+- **Playlists** · Drag albums or selected tracks onto a playlist, reorder entries, or save the current queue in its displayed order.
+- **Playback** · Stream the original audio with server transcoding as a fallback. Use media keys, shuffle and repeat. Musika restores the last queue paused.
+- **Appearance** · Choose a wallpaper or solid color, set the accent and panel opacity, and adjust the audio spectrum.
+
+| Now Playing | Playlist editor | Appearance |
+| :---: | :---: | :---: |
+| [![Album artwork and timed lyrics](docs/images/now-playing.png)](docs/images/now-playing.png) | [![An editable playlist with drag handles](docs/images/playlists.png)](docs/images/playlists.png) | [![Wallpaper and accent settings](docs/images/settings.png)](docs/images/settings.png) |
+
+The screenshots use fictional library data. Select an image for a closer look.
+
+## Meet Mika
+
+<img align="right" src="docs/images/mika.webp" alt="Mika wakes up, rubs her eyes and covers a yawn" width="152">
+
+Mika is Musika's optional, silent companion. She puts on her headphones when playback starts, moves with the bass and eventually dozes off when the music stops. Click her to wake her up.
+
+Turn on **Settings → Mika → Desktop companion** to give her a small, draggable window of her own. Her sidebar portrait, cursor tracking, motion intensity and sleep timer are independently configurable. She respects reduced motion.
+
+[Customize Mika](docs/configuration.md#mika) · [Explore the artwork](ARTWORK.md)
+
+<br clear="right">
+
+## Development
+
+Musika uses Tauri 2, Rust, React and TypeScript. Install the [development prerequisites](docs/development.md#local-development), then run the following in a terminal.
+
+```sh
+git clone https://github.com/chris-cozy/musika.git
+cd musika
+npm ci
+npm run desktop
+```
+
+[Build and test](docs/development.md) · [Contribute](CONTRIBUTING.md) · [Troubleshoot](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+Musika's code and original artwork are available under the [GNU General Public License, version 3 only](LICENSE). See the [artwork credits](ARTWORK.md) and [third-party notices](src-tauri/notices). Dependencies retain their own licenses. Musika is an independent client for Navidrome.

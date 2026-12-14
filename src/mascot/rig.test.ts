@@ -1,0 +1,260 @@
+import { it, expect } from 'vitest'
+import { gestures, skeleton, rig, wristRadius } from './rig'
+import { type Frame, pose, wakeDuration } from './motion'
+import source from './musika.svg?raw'
+
+const neutral: Frame = {
+  ...pose({ mode: 'idle', variant: 0, start: 0, end: 5000 }, 0, 1, 0, 0),
+  phones: 0,
+  mode: 'idle',
+  variant: 0,
+}
+
+// Inspect the attributes applied to the actual named SVG layers without a browser.
+function fixture() {
+  const nodes = new Map(
+    Array.from(source.matchAll(/data-part="([^"]+)"/g), ([, part]) => {
+      const attrs = new Map<string, string>()
+      return [
+        part,
+        {
+          dataset: { part },
+          getAttribute: (key: string) => attrs.get(key),
+          setAttribute: (key: string, v: string) => attrs.set(key, v),
+        },
+      ] as const
+    }),
+  )
+  const draw = rig({
+    querySelectorAll: () => [...nodes.values()],
+    dataset: {},
+  } as unknown as HTMLElement)
+  const read = (part: string, attr = 'd') => nodes.get(part)!.getAttribute(attr)!
+  return { draw, read }
+}
+it('gives an interrupted arm gesture exclusive ownership of each hand', () => {
+  for (let i = 0; i <= 100; i++) {
+    for (const [fold, chin] of [
+      [1, 0],
+      [0, 1],
+      [0.6, 0.4],
+      [0.4, 0.6],
+      [0, 0],
+    ]) {
+      const arm = gestures({ ...neutral, phones: i / 100, fold, chin })
+      expect(Object.values(arm).filter((v) => v > 0).length).toBeLessThanOrEqual(1)
+      expect(Object.values(arm).every((v) => Number.isFinite(v) && v >= 0 && v <= 1)).toBe(true)
+    }
+  }
+  expect(gestures({ ...neutral, fold: 1 }).fold).toBe(1)
+  expect(gestures({ ...neutral, chin: 1, phones: 1 }).support).toBe(1)
+  expect(gestures({ ...neutral, fold: 1, phones: 0.5 }).reach).toBe(1)
+})
+it('places both mirrored grips on the moving headset, and the single supporting hand at the jaw', () => {
+  for (const tilt of [-14, 0, 14]) {
+    for (const cheek of [false, true]) {
+      const frame = {
+        ...neutral,
+        tilt,
+        x: 6,
+        y: 9,
+        shoulders: -5,
+        phones: cheek ? 0 : 0.5,
+        chin: cheek ? 1 : 0,
+      }
+      const s = skeleton(frame)
+      expect(s.right.amount).toBe(1)
+      expect(s.left.amount).toBe(cheek ? 0 : 1)
+      for (const side of ['left', 'right'] as const) {
+        if (!s[side].amount) continue
+        const w = s[side].wrist
+        // Transform back from shoulder space to check the head-space contact.
+        const a = (s.shoulderTilt * Math.PI) / 180,
+          b = (s.tilt * Math.PI) / 180
+        const x = side === 'left' ? 160 - w.x : w.x - 160
+        const y = w.y - 258
+        const px = Math.cos(a) * x - Math.sin(a) * y - frame.x * 0.6
+        const py = Math.sin(a) * x + Math.cos(a) * y + 258 + s.lift - 211 - frame.y * 0.62
+        const localX = Math.cos(b) * px + Math.sin(b) * py
+        const localY = -Math.sin(b) * px + Math.cos(b) * py + 211
+        expect(localX).toBeCloseTo(
+          cheek ? -51 : (side === 'left' ? 1 : -1) * (116 + 102 * (s.spread - 1)),
+          5,
+        )
+        expect(localY).toBeCloseTo(cheek ? 250 : 210 + s.bandY, 5)
+      }
+    }
+  }
+})
+it('shares the elbow anchor from the shoulder through the forearm and joins both wrist edges', () => {
+  const { draw, read } = fixture()
+  const frames = [
+    ...[0, 1, 2, 3].flatMap((v) => Array.from({ length: 70 }, (_, i) => sampleGesture(v, i * 50))),
+    ...Array.from({ length: 41 }, (_, i) => ({
+      ...neutral,
+      phones: i / 40,
+      tilt: 12 * Math.sin(i),
+    })),
+    ...Array.from({ length: 21 }, (_, i) => ({ ...neutral, chin: i / 20, tilt: -14 })),
+  ]
+  for (const f of frames) {
+    draw(f)
+    const s = skeleton(f)
+    for (const [id, arm] of [
+      ['R', s.right],
+      ['L', s.left],
+    ] as const) {
+      if (!arm.amount) continue
+      const e = arm.elbow
+      const anchor =
+        String(Math.round((e.x - 23) * 100) / 100) + ' ' + String(Math.round(e.y * 100) / 100)
+      expect(read('upper' + id)).toContain(anchor)
+      const fore = read('fore' + id)
+      expect(fore).toContain(anchor)
+      const a = (arm.angle * Math.PI) / 180
+      const checkWrist = (path: string, start: number, end: number) => {
+        const nums = path.match(/-?[\d.]+/g)!.map(Number)
+        for (const [x, y, cx, cy, offset] of [
+          [nums[0], nums[1], nums[2], nums[3], start],
+          [nums.at(-2)!, nums.at(-1)!, nums.at(-4)!, nums.at(-3)!, end],
+        ]) {
+          expect(x).toBeCloseTo(arm.wrist.x + offset * Math.cos(a) - 2 * Math.sin(a), 1)
+          expect(y).toBeCloseTo(arm.wrist.y + offset * Math.sin(a) + 2 * Math.cos(a), 1)
+          // The tangent at the wrist must be perpendicular to its width.
+          expect((cx - x) * Math.cos(a) + (cy - y) * Math.sin(a)).toBeCloseTo(0, 1)
+        }
+      }
+      checkWrist(fore, -wristRadius, wristRadius)
+      checkWrist(read('shade' + id), -wristRadius + 0.6, -wristRadius + 4.5)
+    }
+  }
+})
+it('tucks the far arm under the crossed forearm, with both pivots seated at their elbows', () => {
+  const { draw, read } = fixture()
+  draw({ ...neutral, fold: 1 })
+  expect(read('folded', 'opacity')).toBe('1')
+  expect(read('raisedR', 'opacity')).toBe('0')
+  expect(read('raisedL', 'opacity')).toBe('0')
+  expect(read('foldNear', 'transform')).toBe('translate(0 0)rotate(0 72 351)')
+  expect(read('foldFar', 'transform')).toBe('translate(0 0)rotate(0 244 363)')
+})
+it('seats each hand outline and its shading on the moving wrist with matching tangents', () => {
+  for (const id of ['m-cup-grip', 'm-cheek', 'm-rub-hand', 'm-yawn-hand', 'm-cupped-hand']) {
+    const group = source.split('<g id="' + id + '"')[1].split('</g>')[0]
+    const references = [
+      ...source.matchAll(/<use [^>]*xlink:href="#([^"]+)" x="([^"]+)" y="([^"]+)"/g),
+    ].filter((match) => match[1] === id)
+    expect(references).toHaveLength(id === 'm-cheek' ? 1 : 2)
+    for (const [, , dx, dy] of references) {
+      for (const [fill, start, end] of [
+        ['url(#m-hand)', -wristRadius, wristRadius],
+        ['#f3bbae', -wristRadius + 0.6, -wristRadius + 4.5],
+      ] as const) {
+        const path = group.match(/<path\b[^>]+>/g)!.find((d) => d.includes('fill="' + fill + '"'))!
+        const points = path
+          .split('d="')[1]
+          .split('"')[0]
+          .match(/-?[\d.]+/g)!
+          .map(Number)
+        expect(points.slice(0, 3)).toEqual([start - Number(dx), 2 - Number(dy), start - Number(dx)])
+        expect(points.at(-4)).toBeCloseTo(end - Number(dx))
+        expect(points.slice(-2)).toEqual([end - Number(dx), 2 - Number(dy)])
+      }
+    }
+  }
+})
+it('settles the cheek after the hand arrives and lifts the head before releasing it', () => {
+  const scene = { mode: 'bored', variant: 1, start: 0, end: 5000 } as const
+  const sample = (ms: number) => ({
+    ...pose(scene, ms, 1, 0, 0),
+    mode: scene.mode,
+    variant: 1,
+    phones: 0,
+  })
+  const contact = sample(350)
+  const resting = sample(1800)
+  const release = sample(4570)
+  for (const f of [contact, resting, release]) expect(skeleton(f).support).toBe(1)
+  expect(resting.tilt).toBeLessThan(contact.tilt)
+  expect(resting.tilt).toBeLessThan(release.tilt)
+  expect(resting.x).toBeLessThan(contact.x)
+  expect(sample(5000).chin).toBe(0)
+})
+it('tucks the thumb behind the cheek, with no lingering shadow on interrupted gestures', () => {
+  const { draw, read } = fixture()
+  draw({ ...neutral, chin: 0.6 })
+  expect(read('supportThumb', 'opacity')).toBe('1')
+  expect(read('cheekContact', 'opacity')).toBe('0')
+  draw({ ...neutral, chin: 1 })
+  expect(read('supportThumb', 'opacity')).toBe('0')
+  expect(Number(read('cheekContact', 'opacity'))).toBeGreaterThan(0)
+  for (const frame of [{ ...neutral, chin: 1, phones: 0.5 }, { ...neutral, fold: 1 }, neutral]) {
+    draw(frame)
+    for (const part of ['supportThumb', 'cheekContact', 'support'])
+      expect(read(part, 'opacity')).toBe('0')
+  }
+})
+function sampleGesture(
+  variant: number,
+  t: number,
+  mode: 'waking' | 'sleeping' | 'bored' = 'waking',
+  coverVariant = variant,
+): Frame {
+  const end = mode === 'waking' ? wakeDuration : mode === 'sleeping' ? Infinity : 4800
+  const scene = { mode, variant, start: 0, end, coverVariant }
+  return { ...pose(scene, t, 1, 0, 0), mode, variant, phones: 0 }
+}
+
+it('rubs each closed eye with a moving knuckle, together or in sequence', () => {
+  const { draw, read } = fixture()
+  for (const [v, at, right, left] of [
+    [0, 900, 1, 0],
+    [1, 900, 0, 1],
+    [2, 900, 1, 1],
+    [3, 780, 1, 0],
+    [3, 1460, 0, 1],
+  ]) {
+    const a = sampleGesture(v, at),
+      b = sampleGesture(v, at + 100)
+    expect(a.shut).toBe(1)
+    draw(a)
+    for (const [id, arm, active] of [
+      ['R', 'right', right],
+      ['L', 'left', left],
+    ] as const) {
+      expect(Number(read('rub' + id, 'opacity'))).toBe(active)
+      if (active) {
+        expect(skeleton(a)[arm].amount).toBe(1)
+        expect(skeleton(b)[arm].wrist).not.toEqual(skeleton(a)[arm].wrist)
+      }
+    }
+  }
+  draw(neutral)
+  for (const id of ['rubL', 'rubR', 'rubShadowL', 'rubShadowR'])
+    expect(read(id, 'opacity')).toBe('0')
+})
+
+it.each(['bored', 'sleeping', 'waking'] as const)(
+  'covers every %s yawn before opening the mouth',
+  (mode) => {
+    const { draw, read } = fixture()
+    for (let v = 0; v < 4; v++) {
+      let sawYawn = false
+      for (let ms = 0; ms <= 4800; ms += 50) {
+        const f = sampleGesture(mode === 'bored' ? 0 : v, ms, mode, v)
+        draw(f)
+        const active = (id: string) => Number(read(id, 'opacity')) > 0
+        if (!active('yawn')) continue
+        sawYawn = true
+        expect(gestures(f).cover).toBeGreaterThan(0.89)
+        expect(['cupR', 'cupL', 'coverR', 'coverL'].filter(active)).toEqual([
+          (v >= 2 ? 'cup' : 'cover') + (v % 2 ? 'L' : 'R'),
+        ])
+        draw({ ...f, phones: 0.5 })
+        expect(active('yawn')).toBe(false)
+        expect(['cupR', 'cupL', 'coverR', 'coverL', 'rubR', 'rubL'].some(active)).toBe(false)
+      }
+      expect(sawYawn).toBe(true)
+    }
+  },
+)

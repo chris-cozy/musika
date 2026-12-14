@@ -1,0 +1,20 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Musika",
+        "backgroundColor": "#11111b",
+        "width": 1320,
+        "height": 840,
+        "minWidth": 780,
+        "minHeight": 540,
+        "center": true,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "dragDropEnabled": false
+      }
+    ]
+  }
+}
