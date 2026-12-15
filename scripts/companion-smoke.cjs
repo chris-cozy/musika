@@ -127,6 +127,21 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     await mika.locator('.mika-bar').waitFor()
     const dimensions = await mika.evaluate(() => [innerWidth, innerHeight])
     assert.deepEqual(dimensions, [248, 296])
+    await btn('Settings').click()
+    for (const [outfit, color] of [
+      ['knit', 'pink'],
+      ['hoodie', 'accent'],
+    ]) {
+      await page.getByRole('combobox', { name: 'Outfit' }).selectOption(outfit)
+      await page.getByRole('combobox', { name: 'Headphone color' }).selectOption(color)
+      for (const view of [page, mika]) {
+        await view
+          .locator('.mascot[data-outfit=' + outfit + '][data-headphones=' + color + ']')
+          .waitFor()
+      }
+    }
+    await btn('Close dialog').click()
+    console.log('Outfit and headphone color reached both portraits')
     for (const side of [-1, 1]) {
       await mika.mouse.move(124 + side * 95, 104)
       await mika.waitForFunction(
@@ -170,6 +185,24 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     await cover.waitFor()
     const first = await cover.getAttribute('src')
     await sleep(1350)
+    // Report cadence without imposing a hardware-dependent pass threshold.
+    const cadence = await Promise.all(
+      [page, mika].map((view) =>
+        view.evaluate(async () => {
+          const portrait = document.querySelector('.mascot')
+          let frames = 0
+          const counter = new MutationObserver(() => {
+            frames++
+          })
+          counter.observe(portrait, { attributes: true, attributeFilter: ['data-mode'] })
+          const start = performance.now()
+          await new Promise((resolve) => setTimeout(resolve, 2500))
+          counter.disconnect()
+          return Math.round((frames * 1000) / (performance.now() - start))
+        }),
+      ),
+    )
+    console.log('Listening updates per second for sidebar and companion', cadence)
     await leave()
     const bounds = await mika.locator('.mascot').boundingBox()
     assert.equal((await mika.locator('.mika-controls').boundingBox()).height, 0)
@@ -191,8 +224,17 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     await mode('idle')
     const paused = await state()
     assert.ok(paused.headset.removeAt - paused.now > 6000)
+    await mika.locator('.mascot[data-headset=neck]').waitFor({ timeout: 12000 })
+    await leave()
+    await shot('companion-collar')
+    await hover()
     await action('Play').click()
     await mode('listening')
+    await mika.locator('.mascot[data-headset=worn]').waitFor()
+    console.log('Headphones rested on the collar and returned to the ears with main hidden')
+    // Re-enter after waiting for the lift. WebView2 can drop hover while
+    // the real cursor is outside the native window.
+    await hover()
     await action('Next').click()
     await title(1)
     await action('Next').click()
@@ -307,6 +349,7 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     await toggleCompanion()
     await title(0)
     await leave()
+    await mika.locator('.mascot[data-outfit=hoodie][data-headset=away]').waitFor()
     console.log('Reconnection, cover invalidation and paused queue passed. Waiting for sleep.')
     await mode('sleeping', 68000)
     await title(0)

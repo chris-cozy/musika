@@ -212,7 +212,9 @@ const opts = {
   windowsHide: true,
   env: {
     ...process.env,
-    WEBVIEW2_USER_DATA_FOLDER: path.resolve('test-webview-' + process.pid),
+    // Windows can reuse PIDs immediately after a failed run. Never reuse
+    // that profile's companion visibility or cached appearance settings.
+    WEBVIEW2_USER_DATA_FOLDER: fs.mkdtempSync(path.resolve('test-webview-')),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
       '--remote-debugging-port=19473 --remote-debugging-address=127.0.0.1',
   },
