@@ -61,7 +61,7 @@ The screenshots use fictional library data. Select an image for a closer look.
 
 <img align="right" src="docs/images/mika.webp" alt="Mika wakes up, rubs her eyes and covers a yawn" width="152">
 
-Mika is Musika's optional, silent companion. She lifts her headphones into place, nods along when she can pick out a beat, and sways gently through quieter passages. She keeps her headphones on for eight seconds after a pause by default.
+Mika is Musika's optional, silent companion. She lifts her headphones into place, nods more deeply as the music builds, and sways gently through quieter passages. She keeps her headphones on for eight seconds after a pause by default.
 
 Move the pointer gently back and forth over her hair to give her a pat. A few quick clicks might earn a pout. Try marking the current song as a favorite, or let her doze off and click to wake her. Both portraits share the same mood while Musika is running.
 

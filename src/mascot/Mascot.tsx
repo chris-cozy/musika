@@ -114,14 +114,15 @@ export function Mascot() {
       clearTimeout(timer)
       const { style, visible, player, reduced, mikaQuietSince, behavior } = get()
       if (!visible || document.hidden) return
-      if (now - last < 30) {
+      const playing = player.playing && !player.error
+      const listening = playing && !player.loading
+      if (now - last < (listening ? 15 : 30)) {
         schedule()
         return
       }
       last = now
-      const playing = player.playing && !player.error
       const signal =
-        style.reactive && playing && !player.loading
+        style.reactive && listening
           ? currentRhythm(rhythm, now - spectrumAt, style.beatSync)
           : undefined
       const result = animator.frame(now, {
@@ -133,8 +134,9 @@ export function Mascot() {
         shared: behavior,
         rhythm: signal,
         energy:
-          signal?.energy ??
-          (style.reactive && playing && !player.loading ? bass(spectrum, now - spectrumAt) : 0),
+          style.reactive && listening
+            ? Math.max(signal?.energy ?? 0, bass(spectrum, now - spectrumAt))
+            : 0,
       })
       const sleeping = result.mode === 'sleeping'
       const canClick = sleeping || style.reactions

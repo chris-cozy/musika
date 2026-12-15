@@ -82,7 +82,7 @@ The sidebar and desktop share a clock and recent reactions. A pat on one portrai
 | Drag reactions | On | Desktop Mika leans against the direction of travel and bounces gently when set down. You can still move her with this turned off. |
 | Contextual reactions | On | Watch her glance down on a song change, smile when you successfully favorite the current song, or adjust an earcup during longer listening sessions. |
 
-Mika uses the same local audio analysis as the spectrum. A strong repeating pulse guides her nods. During quiet or irregular passages she falls back to slower swaying. You can hide the spectrum independently. Seeking and buffering leave seated headphones in place.
+Mika uses the same local audio analysis as the spectrum. The bass and overall energy set the size of her nods. A steady pulse guides their timing. If the beat gets hard to follow, she eases into her own rhythm and keeps moving through loud passages. Quiet passages bring back a gentle sway. You can hide the spectrum independently. Seeking and buffering leave seated headphones in place.
 
 Reduced motion or zero animation intensity gives static poses and disables pointer tracking. Hiding a window stops its animation and cursor processing. When both windows are hidden, audio analysis stops and native playback continues.
 

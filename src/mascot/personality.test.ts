@@ -113,6 +113,62 @@ it('predicts the next beat and relaxes when confidence falls, synchronization is
   expect(move({ ...rhythm, sustain: 1 })).toMatchObject({ shut: 1, happy: 1 })
   expect(move({ ...rhythm, accent: 1 }).bounce).toBeGreaterThan(move(rhythm).bounce)
 })
+// Measure the travel the rig actually renders over several listening variations.
+// The pulse arrives on the audio clock, independently of animation frames.
+function nods(energy: number, confidence: number, jitter = false, intensity = 100) {
+  const animator = new Animator(() => 0.5)
+  const samples: number[] = []
+  for (let i = 0; i < 26 * 60; i++) {
+    const now = i * (1000 / 60)
+    const at = Math.floor(now / 43) * 43
+    const signal = currentRhythm(
+      {
+        ...rhythm,
+        periodMs: 400,
+        energy,
+        accent: 0,
+        confidence: jitter ? 0.5 + Math.sin(at / 250) * 0.28 : confidence,
+        phase: (at / 400 + (jitter ? 0.23 * Math.cos(at / 70) : 0)) % 2,
+      },
+      now - at,
+      true,
+    )
+    const frame = animator.frame(now, { ...play, rhythm: signal, energy, intensity })
+    if (now >= 2000) samples.push(skeleton(frame).y)
+  }
+  return samples
+}
+
+it('keeps loud nods visible through weak beat estimates and changes of pose', () => {
+  for (const confidence of [0.15, 1]) {
+    const y = nods(0.9, confidence)
+    for (let i = 0; i <= y.length - 60; i += 12) {
+      const second = y.slice(i, i + 60)
+      expect(Math.max(...second) - Math.min(...second)).toBeGreaterThan(9)
+    }
+  }
+  const quiet = nods(0.05, 0)
+  expect(Math.max(...quiet) - Math.min(...quiet)).toBeLessThan(7)
+  expect(new Set(nods(1, 1, false, 0)).size).toBe(1)
+})
+
+it('reaches the downstroke on each confident beat even across the scene boundary', () => {
+  const y = nods(0.9, 1)
+  // 400 ms at 60 fps is 24 display frames per beat.
+  for (let i = 0; i + 12 < y.length; i += 24) {
+    expect(y[i] - y[i + 12]).toBeGreaterThan(7)
+  }
+})
+
+it('steers through late phase corrections without jerks or clipping at high intensity', () => {
+  const y = nods(0.93, 0, true)
+  const acceleration = y.slice(2).map((v, i) => Math.abs(v - 2 * y[i + 1] + y[i]))
+  expect(Math.max(...acceleration)).toBeLessThan(1.2)
+  const strong = nods(1, 1, false, 160)
+  expect(Math.max(...strong)).toBeLessThan(13)
+  expect(Math.min(...strong)).toBeGreaterThan(-6)
+})
+
 it('recognizes deliberate hair strokes with cooldown, rejects flyovers, jitter and timeouts', () => {
   const p = new HeadPat()
   const path = (points: number[], at: number, y = 55, step = 110) =>

@@ -51,6 +51,40 @@ export function bass(bins: number[], age: number) {
   return clamp(Math.sqrt(sum / n) * 1.7) * clamp((300 - age) / 180)
 }
 
+const relaxedRate = (energy: number) => 1 / (1100 - 340 * clamp(energy))
+
+// Keep a continuous phase between FFT messages. Late or revised estimates
+// can speed up or slow down the nod, but cannot reverse it mid-stroke.
+class ListeningPulse {
+  private phase = 0
+  private speed = 0
+  private generation?: number
+
+  advance(now: number, dt: number, energy: number, signal?: RhythmFrame, generation?: number) {
+    const lock = signal && signal.periodMs > 0 ? smooth((signal.confidence - 0.24) / 0.5) : 0
+    const free = relaxedRate(energy)
+    const target = signal && lock > 0 ? 1 / signal.periodMs : free
+    if (!this.speed || dt > 300 || this.generation !== generation) {
+      this.generation = generation
+      this.speed = lock > 0.5 ? target : free
+      this.phase = lock > 0.5 && signal ? signal.phase : (now * free) % 2
+    } else {
+      const rate = free + lock * (target - free)
+      this.speed += (rate - this.speed) * (1 - Math.exp(-dt / (lock > 0.5 ? 135 : 750)))
+      let step = dt * this.speed
+      if (signal && lock) {
+        const error = signal.phase - (this.phase + step)
+        const nearest = error - Math.round(error)
+        const correction = nearest * lock * (1 - Math.exp(-dt / 135))
+        step += Math.max(-step * 0.42, Math.min(step * 0.42, correction))
+      }
+      this.phase = (this.phase + step) % 2
+    }
+    // Lead the pose filter so the low point falls near the detected onset.
+    return this.phase + 40 * this.speed
+  }
+}
+
 // Pose channels use continuous weights, allowing interrupted gestures to blend out.
 export function pose(
   scene: Scene,
@@ -61,6 +95,7 @@ export function pose(
   still = false,
   rhythm?: RhythmFrame,
   expression = 1,
+  beatPhase = rhythm?.confidence ? rhythm.phase : now * relaxedRate(beat),
 ) {
   const { mode, variant: v, start, end } = scene
   const s = still ? 0 : (now - start) / 1000
@@ -144,28 +179,25 @@ export function pose(
       q.tilt = q.look * m
     }
   }
-  // A low-confidence beat relaxes into slow swaying. A confident one
-  // drives the nod directly, including when the listening variation changes.
   if (mode === 'listening') {
-    const confidence = smooth(((rhythm?.confidence ?? 0) - 0.36) / 0.38)
-    const phase = (rhythm?.phase ?? 0) * Math.PI
     const energy = clamp(beat)
     const accent = rhythm?.accent ?? 0
     const sustained = smooth(((rhythm?.sustain ?? 0) - 0.32) / 0.53)
-    const sway = Math.sin(now / 1070)
-    const nod = Math.cos(phase * 2)
-    const side = Math.sin(phase)
-    const motion = a * m * expression
-    const strength = motion * (0.19 + energy * 0.81)
-    const beatWeight = confidence * strength
-    const soft = (1 - confidence) * motion
-    q.bounce = (2.4 + v) * motion * (0.66 * energy + 0.52 * accent)
-    q.y += q.bounce + (v === 3 ? 7 : 4.3) * beatWeight * nod + soft * (1.3 * sway + 1.6 * accent)
-    q.tilt = (v === 1 ? 7 : 3.6) * (beatWeight * side + soft * 0.55 * sway)
-    q.shoulders += beatWeight * (nod + accent) * 1.9
-    q.hair += beatWeight * Math.sin(2 * phase - 0.9) * 1.6 + accent * motion
+    const sway = still ? 0 : Math.sin(now / 1070)
+    const nod = Math.cos(beatPhase * 2 * Math.PI)
+    const side = still ? 0 : Math.sin(beatPhase * Math.PI)
+    // Energy controls travel even while the tempo is uncertain. Only the
+    // variation rides the scene envelope, so every change keeps the pulse.
+    const motion = m * expression
+    const strength = motion * energy
+    const lift = v === 3 ? 1.6 : v === 1 ? -0.7 : 0
+    q.bounce = motion * ((2.7 + v * 0.28 * a) * energy + 1.35 * accent)
+    q.y += q.bounce + (7.9 + lift * a) * strength * nod + (1 - energy) * motion * 1.3 * sway
+    q.tilt = (4.3 + (v === 1 ? 4.8 : 0) * a) * strength * side + 2 * motion * sway
+    q.shoulders += strength * (nod + 0.4 * accent) * (2.4 + (v === 3 ? 2.3 : 0) * a)
+    q.hair += strength * Math.sin(beatPhase * 2 * Math.PI - 0.9) * 2.3 + accent * motion
     if (v === 1) {
-      q.x = 4 * (side * beatWeight + soft * sway)
+      q.x = 5 * a * (side * strength + 0.4 * motion * sway)
       q.look = 1.6 * sway * a
     }
     const enjoy = Math.max(sustained, v === 2 ? 1 : 0)
@@ -344,6 +376,7 @@ export class Animator {
   private glanceAt = -Infinity
   private glance = 0
   private phase = 0
+  private pulse = new ListeningPulse()
   private beat = 0
   private previous?: Pose
   private wearing = false
@@ -489,6 +522,7 @@ export class Animator {
     const now = localNow + this.clockOffset
     if (this.session !== shared?.seed) {
       this.session = shared?.seed
+      this.pulse = new ListeningPulse()
       this.previous = this.wakeFrom = undefined
       this.beat = 0
       this.lastFrame = undefined
@@ -540,7 +574,11 @@ export class Animator {
     const express =
       input.expressiveness === 'Subtle' ? 0.64 : input.expressiveness === 'Expressive' ? 1.24 : 1
     const power = Math.min(2, intensity / 100)
-    const result = pose(scene, now, power, this.beat, blink, calm, input.rhythm, express)
+    const beatPhase =
+      active && !calm
+        ? this.pulse.advance(now, dt, this.beat, input.rhythm, shared?.generation)
+        : undefined
+    const result = pose(scene, now, power, this.beat, blink, calm, input.rhythm, express, beatPhase)
     if (!calm)
       personality(
         result,
@@ -577,6 +615,13 @@ export class Animator {
       mode: scene.mode,
       variant: scene.variant,
       reaction: cue?.kind,
+    }
+    if (scene.mode === 'listening') {
+      // Ease into the rig's -6…13 limits instead of holding a flat pose
+      // at the top and bottom of an enthusiastic nod.
+      const edge = Math.max(-3, Math.min(9, frame.y))
+      const over = frame.y - edge
+      frame.y = edge + over / Math.hypot(1, over / (over < 0 ? 3 : 4))
     }
     if (this.phase > 0 && this.phase < 1) {
       // Follow the cups with her eyes, then dip and blink as the band passes.
