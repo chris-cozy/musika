@@ -75,7 +75,7 @@ function headset(phase: number, neck = false, stow = 0) {
       bandHeight: 1 - 0.86 * lower,
       collar: inward,
       cupAngle: -19 * inward * (1 - away),
-      behind: 1 - ease((phase - 0.59) / 0.085),
+      behind: (1 - ease((phase - 0.59) / 0.085)) * (1 - ease((stow - 0.27) / 0.14)),
     }
   }
   const pickup = ease((phase - 0.035) / 0.19)
@@ -167,12 +167,15 @@ export function skeleton(q: Frame) {
           ? reach + 0.42 * reach * (1 - reach)
           : reach
     const amount = cheek ? support : rubbing ? rubWeight : covering ? coverWeight : hand
+    // Keep the forearm long as the wrists converge below her chin.
+    const tuck = collar * hand
     const elbow = {
       x:
         74 +
+        57 * tuck +
         (cheek ? 10 : covering ? (cupped ? 1 : 17) : rubbing ? -13 : -33) * amount +
         (mirror ? 2 : -2) * fold,
-      y: 403 - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
+      y: 403 + 63 * tuck - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
     }
     const grip = q.neck ? 0 : ease((bandY - 15) / 100)
     // Slide only the occupied cup along its rail and move the wrist with it.
@@ -255,6 +258,8 @@ export function rig(root: HTMLElement) {
   const fade = (name: string, n: number) => attr(name, 'opacity', num(Math.max(0, Math.min(n, 1))))
   function drawArm(side: 'R' | 'L', arm: ReturnType<typeof skeleton>['right']) {
     const { elbow: e, wrist: w, angle, amount } = arm
+    const dressed = root.dataset.outfit === 'hoodie' || root.dataset.outfit === 'knit'
+    const easeWidth = dressed ? 6 : 0
     // Both segments share the elbow; the deltoid keeps its shoulder tangent.
     const outward = (74 - e.x) / 33
     const inner = pt(84 - 12 * outward, 306)
@@ -262,11 +267,11 @@ export function rig(root: HTMLElement) {
       'upper' + side,
       'd',
       'M69 241C41 245 ' +
-        pt(30 - 4 * outward, 262) +
+        pt(30 - 4 * outward - easeWidth, 262) +
         ' ' +
-        pt(35 - 7 * outward, 295) +
+        pt(35 - 7 * outward - easeWidth, 295) +
         'Q' +
-        pt(39 - 15 * outward, 326) +
+        pt(39 - 15 * outward - easeWidth, 326) +
         ' ' +
         pt(e.x - 23, e.y) +
         'Q' +
@@ -326,6 +331,37 @@ export function rig(root: HTMLElement) {
     const dx = e.x - w.x,
       dy = e.y - w.y
     const along = (offset: number, t: number) => pt(w.x + dx * t + offset, w.y + dy * t)
+    if (dressed) {
+      // Meet the ribbed cuff in wrist space and taper to the same elbow
+      // as the upper sleeve, even when the forearm crosses the torso.
+      const cuff = (x: number, y: number) => {
+        const p = around({ x: w.x + x, y: w.y + y }, w, angle)
+        return pt(p.x, p.y)
+      }
+      attr(
+        'sleeve' + side,
+        'd',
+        'M' +
+          cuff(-16, 20) +
+          'C' +
+          cuff(-24, 31) +
+          ' ' +
+          along(-32, 0.64) +
+          ' ' +
+          pt(e.x - 24, e.y) +
+          'Q' +
+          pt(e.x, e.y + 28) +
+          ' ' +
+          pt(e.x + 24, e.y) +
+          'C' +
+          along(32, 0.64) +
+          ' ' +
+          cuff(24, 31) +
+          ' ' +
+          cuff(16, 20) +
+          'Z',
+      )
+    }
     attr(
       'fore' + side,
       'd',
@@ -394,7 +430,14 @@ export function rig(root: HTMLElement) {
     root.dataset.mode = q.mode
     if (root.dataset.reaction !== (q.reaction ?? '')) root.dataset.reaction = q.reaction ?? ''
     root.dataset.variation = String(q.variant)
-    const position = q.phones === 1 ? 'worn' : q.phones > 0 || (q.neck && q.stow) ? 'moving' : q.neck ? 'neck' : 'away'
+    const position =
+      q.phones === 1
+        ? 'worn'
+        : q.phones > 0 || (q.neck && q.stow)
+          ? 'moving'
+          : q.neck
+            ? 'neck'
+            : 'away'
     if (root.dataset.headset !== position) root.dataset.headset = position
 
     const {
@@ -538,7 +581,13 @@ export function rig(root: HTMLElement) {
     // cushions stay parallel to the temples as they settle over the ears.
     move('phoneBand', scale(spread, bandHeight, 160, 122, 10000))
     // Keep the near edge of the tilted headband thick as the arch foreshortens.
-    const rim = q.phones > 0 && !q.neck ? ease((0.78 - bandHeight) / 0.44) : 0
+    const rim = q.neck
+      ? q.stow
+        ? 1 - behind
+        : 0
+      : q.phones > 0
+        ? ease((0.78 - bandHeight) / 0.44)
+        : 0
     fade('phoneRim', rim)
     if (rim > 0 || behind > 0) {
       move('rearBand', anchor + shift(0, bandY) + scale(spread, 1, 160, 122, 10000))

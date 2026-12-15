@@ -14,6 +14,8 @@ import { Animator, bass } from './motion'
 import { Gaze, type Cursor } from './gaze'
 import { HeadPat, currentRhythm } from './personality'
 import { rig } from './rig'
+import { appearance } from './appearance'
+import './appearance.css'
 import source from './musika.svg?raw'
 
 // Only this bundled SVG is inserted as markup. All runtime changes target named layers.
@@ -29,6 +31,7 @@ export function Mascot() {
     const head = el.querySelector<SVGGraphicsElement>('[data-part="head"]')!
     const gaze = new Gaze()
     const draw = rig(el)
+    let outfit: ReturnType<typeof get>['style'] | undefined
     let frame = 0,
       timer = 0,
       last = -Infinity
@@ -114,6 +117,10 @@ export function Mascot() {
       clearTimeout(timer)
       const { style, visible, player, reduced, mikaQuietSince, behavior } = get()
       if (!visible || document.hidden) return
+      if (style !== outfit) {
+        appearance(el, style)
+        outfit = style
+      }
       const playing = player.playing && !player.error
       const listening = playing && !player.loading
       if (now - last < (listening ? 15 : 30)) {

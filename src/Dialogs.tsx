@@ -1,5 +1,6 @@
 import { expressiveness, removalDelays, type Expression } from './mascot/personality'
 import { sleepOptions } from './mascot/motion'
+import { outfits, colors, type Outfit, type HeadphoneColor } from './mascot/appearance'
 import { useEffect, useRef, useState } from 'react'
 import { parseHex } from './wallpaper'
 import {
@@ -335,6 +336,51 @@ function Settings() {
       )}
       {(style.mascot || style.companion) && (
         <>
+          <fieldset className="mika-style">
+            <legend>Appearance</legend>
+            <label className="option">
+              Outfit
+              <select
+                className="mika-delay"
+                value={style.mikaOutfit}
+                onChange={(e) => customize({ mikaOutfit: e.target.value as Outfit })}
+              >
+                {Object.entries(outfits).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="option">
+              Headphone color
+              <span className="mika-color">
+                <span
+                  style={{
+                    backgroundColor:
+                      style.headphoneColor === 'accent'
+                        ? style.accent
+                        : colors[style.headphoneColor],
+                  }}
+                />
+                <select
+                  className="mika-delay"
+                  value={style.headphoneColor}
+                  onChange={(e) => customize({ headphoneColor: e.target.value as HeadphoneColor })}
+                >
+                  <option value="lilac">Original lilac</option>
+                  <option value="accent">Follow accent</option>
+                  {Object.keys(colors)
+                    .filter((x) => x !== 'lilac')
+                    .map((x) => (
+                      <option key={x} value={x}>
+                        {x[0].toUpperCase() + x.slice(1)}
+                      </option>
+                    ))}
+                </select>
+              </span>
+            </label>
+          </fieldset>
           {check('Follow nearby cursor', 'followEyes')}
           {check('Audio-reactive movement', 'reactive')}
           {style.reactive && check('Beat synchronization', 'beatSync')}

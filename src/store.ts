@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { mikaDefaults, restoreMika } from './mascot/appearance'
 import { isTauri, invoke, Channel } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -54,7 +55,7 @@ export const defaults = {
   reactions: true,
   beatSync: true,
   headphoneDelay: 8,
-  headphoneRest: 'neck' as 'neck' | 'away',
+  ...mikaDefaults,
   headPats: true,
   dragReactions: true,
   contextual: true,
@@ -72,8 +73,7 @@ function preferences() {
     if (!removalDelays.includes(prefs.headphoneDelay))
       prefs.headphoneDelay = defaults.headphoneDelay
     if (!sleepOptions.includes(prefs.sleepMinutes)) prefs.sleepMinutes = defaultSleepMinutes
-    if (prefs.headphoneRest !== 'away') prefs.headphoneRest = 'neck'
-    return { ...prefs, ...restoreWallpaperPrefs(prefs) }
+    return { ...prefs, ...restoreMika(prefs), ...restoreWallpaperPrefs(prefs) }
   } catch {
     return defaults
   }
@@ -304,6 +304,8 @@ function mikaOptions(p: Prefs) {
     beatSync,
     headphoneDelay,
     headphoneRest,
+    mikaOutfit,
+    headphoneColor,
     headPats,
     dragReactions,
     contextual,
@@ -321,6 +323,8 @@ function mikaOptions(p: Prefs) {
     beatSync,
     headphoneDelay,
     headphoneRest,
+    mikaOutfit,
+    headphoneColor,
     headPats,
     dragReactions,
     contextual,

@@ -55,6 +55,8 @@ pub struct Options {
     beat_sync: bool,
     headphone_delay: u8,
     headphone_rest: String,
+    headphone_color: String,
+    mika_outfit: String,
     head_pats: bool,
     drag_reactions: bool,
     contextual: bool,
