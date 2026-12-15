@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   ArrowLeft,
@@ -102,7 +102,7 @@ function Album({ i, grid }: { i: Item; grid: boolean }) {
     </div>
   )
 }
-function Collection({
+export function Collection({
   rows,
   grid,
   more,
@@ -110,7 +110,11 @@ function Collection({
   view,
   busy,
   snapshot,
+  inline = false,
+  details,
 }: {
+  details?: (row: Item) => ReactNode
+  inline?: boolean
   snapshot?: ListSnapshot
   rows: Item[]
   grid: boolean
@@ -146,6 +150,7 @@ function Collection({
   }, [rows])
   const [{ width, room }, resize] = useState({ width: 600, room: 600 })
   useLayoutEffect(() => {
+    if (inline) return
     const el = container.current!
     const measure = () => resize({ width: el.clientWidth, room: el.clientHeight })
     const observer = new ResizeObserver(measure)
@@ -164,6 +169,7 @@ function Collection({
   const height = grid ? card + 54 : 62
   const length = Math.ceil(rows.length / count)
   const virtual = useVirtualizer({
+    enabled: !inline,
     count: length + (more ? 1 : 0),
     getScrollElement: () => container.current,
     estimateSize: () => height,
@@ -172,7 +178,9 @@ function Collection({
   useLayoutEffect(() => {
     virtual.measure()
   }, [height, virtual])
-  const visible = virtual.getVirtualItems()
+  const visible = inline
+    ? rows.map((_, index) => ({ index, key: index, start: 0 }))
+    : virtual.getVirtualItems()
   const last = visible.at(-1)?.index ?? 0
   useEffect(() => {
     if (more && !busy && last >= length - 1) fetchMore()
@@ -194,7 +202,7 @@ function Collection({
       )}
       <div
         ref={container}
-        className="scroll-list"
+        className={inline ? 'local-results' : 'scroll-list'}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && marked.length) {
             e.stopPropagation()
@@ -202,20 +210,24 @@ function Collection({
           }
         }}
       >
-        <div style={{ position: 'relative', height: virtual.getTotalSize() }}>
+        <div style={inline ? undefined : { position: 'relative', height: virtual.getTotalSize() }}>
           {visible.map((v) => {
             const start = v.index * count
             return (
               <div
                 key={v.key}
-                className={'virtual ' + (grid ? 'grid' : 'list')}
-                style={{
-                  transform: 'translateY(' + v.start + 'px)',
-                  height,
-                  gap: grid ? gap : 0,
-                  paddingInline: grid ? gap / 2 : 0,
-                  gridTemplateColumns: 'repeat(' + count + ',minmax(0,1fr))',
-                }}
+                className={inline ? 'list' : 'virtual ' + (grid ? 'grid' : 'list')}
+                style={
+                  inline
+                    ? undefined
+                    : {
+                        transform: 'translateY(' + v.start + 'px)',
+                        height,
+                        gap: grid ? gap : 0,
+                        paddingInline: grid ? gap / 2 : 0,
+                        gridTemplateColumns: 'repeat(' + count + ',minmax(0,1fr))',
+                      }
+                }
               >
                 {v.index === length ? (
                   <Loader />
@@ -244,6 +256,7 @@ function Collection({
                       ),
                     )
                 )}
+                {details && rows[start] && details(rows[start])}
               </div>
             )
           })}
@@ -324,7 +337,7 @@ export function Library() {
       return
     }
     wait(true)
-    const timer = setTimeout(() => void request(0, n), view.name === 'Search' ? 230 : 0)
+    const timer = setTimeout(() => void request(0, n), 0)
     return () => {
       clearTimeout(timer)
       seq.current++
@@ -346,7 +359,7 @@ export function Library() {
     view.name === 'Playlist' && playlist && playlist.id === view.item?.id
       ? { list: playlist, rows }
       : undefined
-  const title = selected?.title || (view.name === 'Search' ? 'Search results' : view.name)
+  const title = selected?.title || view.name
   const playAll = (view.name === 'Album' || view.name === 'Playlist' || history) && !!rows.length
   return (
     <main className="panel library">
@@ -464,19 +477,17 @@ export function Library() {
           ) : (
             <>
               <SearchX />
-              {view.name === 'Search'
-                ? 'No matches found'
-                : view.name === 'Playlists'
-                  ? 'Create your first playlist'
-                  : view.name === 'Playlist'
-                    ? 'This playlist is empty'
-                    : queue
-                      ? 'Your queue is empty'
-                      : history
-                        ? 'No recent plays'
-                        : view.name === 'Favorites'
-                          ? 'Use the heart to save favorites'
-                          : 'No items here yet'}
+              {view.name === 'Playlists'
+                ? 'Create your first playlist'
+                : view.name === 'Playlist'
+                  ? 'This playlist is empty'
+                  : queue
+                    ? 'Your queue is empty'
+                    : history
+                      ? 'No recent plays'
+                      : view.name === 'Favorites'
+                        ? 'Use the heart to save favorites'
+                        : 'No items here yet'}
             </>
           )}
         </div>

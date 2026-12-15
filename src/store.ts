@@ -5,6 +5,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { defaultWallpaper, restoreWallpaperPrefs } from './wallpaper'
 import { sessionLyrics } from './lyrics'
+import { resetDiscovery } from './discovery'
 import {
   expressiveness,
   removalDelays,
@@ -233,6 +234,7 @@ export async function updatePlaylists() {
   }
 }
 function signedIn(server: string) {
+  void resetDiscovery(!!server)
   sessionLyrics.clear()
   resetSpectrum()
   set({
@@ -431,7 +433,10 @@ export async function initialize() {
   document.addEventListener('visibilitychange', updateVisibility)
   if (!companionWindow) void wallpaper(undefined, true)
   if (!desktop) {
-    if (!companionWindow) void updatePlaylists()
+    if (!companionWindow) {
+      void resetDiscovery(false)
+      void updatePlaylists()
+    }
     return
   }
   try {

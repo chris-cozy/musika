@@ -1,6 +1,6 @@
 # Using Musika
 
-[Installation](../README.md#install) · [Playlists](#playlists) · [Now Playing](#now-playing) · [Mika](#mika) · [Keyboard shortcuts](#keyboard-shortcuts)
+[Installation](../README.md#install) · [Search and wishlist](#search-and-wishlist) · [Playlists](#playlists) · [Now Playing](#now-playing) · [Mika](#mika) · [Keyboard shortcuts](#keyboard-shortcuts)
 
 ## Connecting to Navidrome
 
@@ -16,6 +16,27 @@ Select a cover to browse its tracks. Use the play overlay to play an album. Open
 Musika follows the system’s default audio output, including while the main window is hidden. Switch headphones or speakers in your system sound settings. A brief gap is normal while the new output opens. If you switch while paused, playback uses the new output when you resume.
 
 If no output is available, Musika waits up to eight seconds for one to reconnect. After that, playback stays paused. Connect a device and press **Play** to continue.
+
+## Search and wishlist
+
+Press **Ctrl+K** on Windows or **Command+K** on macOS. Search uses only your Navidrome library by default. To include the public catalog, turn on **Settings → Search → Include MusicBrainz results** for your account.
+
+After you type at least two characters and pause, Musika sends the search terms to MusicBrainz. Browsing artists and editions sends the corresponding MusicBrainz IDs. Musika keeps Navidrome credentials and ownership checks separate from these requests. The [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API) is free for noncommercial use and requires no key. Results arrive in stages because Musika limits requests to one per second. You can still search Navidrome while MusicBrainz is unavailable.
+
+- **Find music.** Enter a title, an artist or both. Songs, albums and artists appear in groups with your library first. A cloud means the item is missing. A question mark means Musika could not verify a match. Only library items have playback, queue, favorite and playlist controls.
+- **Save a song.** Select its bookmark. Select the title to see metadata. A checked bookmark indicates a saved wish.
+- **Save an album.** Select the album in the catalog or choose **View editions** under a library match. Musika selects the earliest official edition when available. Choose another edition if needed and select **Add to wishlist**. The album and its tracklist stay together as one wish.
+- **Find it again.** Open **Wishlist** in the sidebar. Filter by Songs or Albums, or type in **Filter wishlist**. Expand a wish to see its details and track progress. Copy the artist and title, open the recording or release in your browser, or use **×** to remove it.
+
+Opening the wishlist or selecting **Check library again** checks Navidrome and automatically removes fulfilled wishes. Musika prefers MusicBrainz IDs. For untagged songs it requires a unique artist and title match with a duration within two seconds. Every track from the chosen edition must match within one Navidrome album. Incomplete albums, uncertain matches and failed checks stay on the list.
+
+The wishlist and search setting are local to this device and Navidrome profile, like the saved queue. Signing out hides them until you reconnect with the same profile. Turning off MusicBrainz leaves saved entries available. The preview library uses fictional results and temporary wishes. Try searching for **Pale Coast** with discovery enabled.
+
+### Cover art
+
+Navidrome supplies artwork for your library. With MusicBrainz enabled, Musika requests front covers for other songs and albums from the [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive/API). These requests use MusicBrainz release or release-group IDs and can redirect to the Internet Archive. For older wishlist songs, Musika may first look up the recording ID on MusicBrainz to find the release.
+
+Musika prefers the selected edition’s cover and falls back to the album’s shared cover. If neither is available, the song or disc icon stays in place. Musika caches thumbnails on this device with a target of 64 MiB per profile. It remembers missing covers for 24 hours before trying again. Turning off MusicBrainz stops new downloads and keeps cached artwork available.
 
 ## Appearance
 

@@ -13,7 +13,19 @@ import {
   Server,
   Check,
 } from 'lucide-react'
-import { customize, defaults, desktop, login, logout, set, useApp, wallpaper, mac } from './store'
+import {
+  customize,
+  defaults,
+  desktop,
+  login,
+  logout,
+  set,
+  useApp,
+  wallpaper,
+  mac,
+  notify,
+} from './store'
+import { changeBook, useDiscovery } from './discovery'
 import { Icon, Loader } from './widgets'
 import { PlaylistDialog } from './PlaylistUI'
 import { dismissList, useLists } from './playlistActions'
@@ -232,6 +244,7 @@ function WallpaperSettings() {
 }
 
 function Settings() {
+  const { enabled, token, error } = useDiscovery()
   const style = useApp((s) => s.style),
     server = useApp((s) => s.server)
   const slide = (
@@ -297,6 +310,26 @@ function Settings() {
           </button>
         )}
       </div>
+      <h3>Search</h3>
+      <label className="option">
+        Include MusicBrainz results
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={!token}
+          onChange={(e) =>
+            void changeBook({ type: 'enable', enabled: e.target.checked }).catch((e) =>
+              notify(String(e)),
+            )
+          }
+        />
+      </label>
+      <p>
+        {error ||
+          (server
+            ? 'After you pause typing, Musika sends search terms to MusicBrainz. Covers load from the Cover Art Archive and are cached on this device. Your library and login stay private.'
+            : 'Try discovery with fictional results. Preview searches and wishes stay in this session.')}
+      </p>
       <h3>Appearance</h3>
       <WallpaperSettings />
       {style.wallpaperMode === 'image' && slide('Background tint', 'tint', 0, 95)}

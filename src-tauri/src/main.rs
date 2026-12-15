@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod api;
 mod audio;
+mod catalog;
 mod lyrics;
 mod mika;
 mod player;
@@ -175,6 +176,12 @@ fn main() {
             api::connect,
             api::disconnect,
             api::library,
+            catalog::wishlist,
+            catalog::search_catalog,
+            catalog::artwork::catalog_artwork,
+            catalog::cancel_catalog,
+            catalog::check_library,
+            catalog::open_musicbrainz,
             playlists::mutate_playlist,
             lyrics::lyrics,
             api::artwork,
@@ -192,6 +199,7 @@ fn main() {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             app.manage(mika::Companion::new(&dir));
+            app.manage(catalog::Service::new(&app.config().identifier)?);
             let (tx, rx) = mpsc::channel();
             let spectrum = audio::Spectrum::new();
             app.manage(Backend {
