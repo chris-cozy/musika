@@ -4,6 +4,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { defaultWallpaper, restoreWallpaperPrefs } from './wallpaper'
 import { sessionLyrics } from './lyrics'
+import type { RhythmFrame, SpectrumFrame } from './mascot/personality'
 import { needsSpectrum, defaultSleepMinutes, sleepOptions } from './mascot/motion'
 import {
   empty,
@@ -190,6 +191,12 @@ export async function favorite(i: Song) {
 let snapshot = empty
 export let spectrum: number[] = []
 export let spectrumAt = -Infinity
+export let rhythm: RhythmFrame | null = null
+function resetSpectrum() {
+  spectrum = []
+  spectrumAt = -Infinity
+  rhythm = null
+}
 let listRequest = 0
 export async function updatePlaylists() {
   const { server, account } = get()
@@ -205,8 +212,7 @@ export async function updatePlaylists() {
 }
 function signedIn(server: string) {
   sessionLyrics.clear()
-  spectrum = []
-  spectrumAt = -Infinity
+  resetSpectrum()
   set({
     account: get().account + 1,
     server,
@@ -278,6 +284,13 @@ export function syncPrefs() {
     if (!companionWindow) syncMika(p)
     void invoke('preferences', {
       background: p.background,
+      motion:
+        (companionWindow || p.mascot) &&
+        p.reactive &&
+        p.intensity > 0 &&
+        !get().reduced &&
+        get().visible &&
+        !document.hidden,
       spectrum: needsSpectrum(
         companionWindow ? { ...p, mascot: true, spectrum: false } : p,
         get().visible && !document.hidden,
@@ -333,8 +346,7 @@ export async function initialize() {
     const visible = shown && !document.hidden
     set({ visible, reduced: motion.matches })
     if (!visible) {
-      spectrum = []
-      spectrumAt = -Infinity
+      resetSpectrum()
     }
     syncPrefs()
   }
@@ -348,10 +360,11 @@ export async function initialize() {
   }
   try {
     await listen('mika-activity', () => set({ mikaQuietSince: performance.now() }))
-    const ch = new Channel<number[]>()
+    const ch = new Channel<SpectrumFrame>()
     ch.onmessage = (b) => {
       if (!get().visible) return
-      spectrum = b
+      spectrum = b.bins
+      rhythm = b.rhythm
       spectrumAt = performance.now()
     }
     if (companionWindow) {
@@ -367,8 +380,7 @@ export async function initialize() {
       await listen<CompanionPlayback>('mika-playback', ({ payload }) => {
         const { currentTrack, quietMs, playing, loading } = payload
         if (!playing || loading || currentTrack?.id !== get().companionTrack?.id) {
-          spectrum = []
-          spectrumAt = -Infinity
+          resetSpectrum()
         }
         set({
           companionTrack: currentTrack,
@@ -394,8 +406,7 @@ export async function initialize() {
         !flags.playing ||
         queue.songs[queue.index]?.id !== snapshot.songs[snapshot.index]?.id
       ) {
-        spectrum = []
-        spectrumAt = -Infinity
+        resetSpectrum()
       }
       snapshot = { ...queue, ...flags }
       set({ mikaQuietSince: quietStart(quietMs), ...(get().server ? { player: snapshot } : {}) })

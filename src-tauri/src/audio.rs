@@ -1,3 +1,4 @@
+use crate::rhythm::{RhythmFrame, Tracker};
 use crate::{
     api::{Result, Session},
     queue::Song,
@@ -146,23 +147,35 @@ pub async fn prepare(session: &Session, song: &Song, position: f64) -> Result<Pr
 // The FFT and IPC work run on a different thread with a bounded mailbox.
 const N: usize = 2048;
 type Frame = ([f32; N], u32);
+#[derive(Clone, serde::Serialize)]
+pub struct SpectrumFrame {
+    bins: Vec<f32>,
+    generation: u64,
+    rhythm: Option<RhythmFrame>,
+}
+
 #[derive(Default)]
 pub struct Listener {
     pub enabled: AtomicBool,
-    pub channel: std::sync::Mutex<Option<Channel<Vec<f32>>>>,
+    pub motion: AtomicBool,
+    pub channel: std::sync::Mutex<Option<Channel<SpectrumFrame>>>,
 }
 impl Listener {
-    fn send(&self, data: &[f32]) {
+    fn send(&self, data: &[f32], generation: u64, rhythm: Option<RhythmFrame>) {
         if self.enabled.load(Ordering::Relaxed) {
             if let Some(c) = self.channel.lock().unwrap().as_ref() {
-                let _ = c.send(data.to_vec());
+                let _ = c.send(SpectrumFrame {
+                    bins: data.to_vec(),
+                    generation,
+                    rhythm: rhythm.filter(|_| self.motion.load(Ordering::Relaxed)),
+                });
             }
         }
     }
 }
 #[derive(Clone)]
 pub struct Spectrum {
-    tx: SyncSender<Frame>,
+    tx: SyncSender<(u64, f32, Frame)>,
     pub main: Arc<Listener>,
     pub mika: Arc<Listener>,
 }
@@ -201,22 +214,45 @@ impl Spectrum {
             let fft = FftPlanner::new().plan_fft_forward(N);
             let mut data = vec![Complex::default(); N];
             let mut last = std::time::Instant::now();
-            while let Ok(frame) = rx.recv() {
-                if last.elapsed() < Duration::from_millis(30) {
+            let mut tracker = Tracker::default();
+            let mut stream = None;
+            while let Ok((generation, ms, frame)) = rx.recv() {
+                let publish = last.elapsed() >= Duration::from_millis(30);
+                let analyze = [&main, &mika]
+                    .iter()
+                    .any(|l| l.enabled.load(Ordering::Relaxed) && l.motion.load(Ordering::Relaxed));
+                if stream != Some(generation)
+                    || last.elapsed() > Duration::from_millis(350)
+                    || !analyze
+                {
+                    if stream.take().is_some() {
+                        tracker = Tracker::default();
+                    }
+                }
+                if !publish && !analyze {
+                    continue;
+                }
+                let bands = bins(&*fft, frame, &mut data);
+                let rhythm = analyze.then(|| {
+                    stream = Some(generation);
+                    tracker.update(ms, &bands)
+                });
+                if !publish {
                     continue;
                 }
                 last = std::time::Instant::now();
-                let bands = bins(&*fft, frame, &mut data);
-                main.send(&bands);
-                mika.send(&bands[..10]);
+                main.send(&bands, generation, rhythm);
+                mika.send(&bands[..10], generation, rhythm);
             }
         });
         this
     }
-    pub fn tap(&self, decoder: Decoder<Reader>) -> impl Source<Item = f32> + Send {
+    pub fn tap(&self, decoder: Decoder<Reader>, generation: u64) -> impl Source<Item = f32> + Send {
         Tap {
             decoder,
             viz: self.clone(),
+            generation,
+            samples: 0,
             data: [0.; N],
             index: 0,
             skip: 0,
@@ -226,6 +262,8 @@ impl Spectrum {
 struct Tap {
     decoder: Decoder<Reader>,
     viz: Spectrum,
+    generation: u64,
+    samples: u64,
     data: [f32; N],
     index: usize,
     skip: u16,
@@ -242,7 +280,13 @@ impl Iterator for Tap {
                 self.data[self.index] = sample;
                 self.index += 1;
                 if self.index == N {
-                    let _ = self.viz.tx.try_send((self.data, self.sample_rate().get()));
+                    self.samples += N as u64;
+                    let rate = self.sample_rate().get();
+                    let ms = (self.samples as f64 * 1000. / rate as f64) as f32;
+                    let _ = self
+                        .viz
+                        .tx
+                        .try_send((self.generation, ms, (self.data, rate)));
                     self.index = 0
                 }
             } else {

@@ -6,6 +6,7 @@ mod mika;
 mod player;
 mod playlists;
 mod queue;
+mod rhythm;
 use api::{Result, Session};
 use player::Message;
 use queue::{Action, Queue};
@@ -62,7 +63,7 @@ fn control(window: tauri::WebviewWindow, state: State<'_, Backend>, action: Acti
 fn subscribe(
     window: tauri::WebviewWindow,
     state: State<'_, Backend>,
-    channel: Channel<Vec<f32>>,
+    channel: Channel<audio::SpectrumFrame>,
 ) -> Result<()> {
     let listener = if window.label() == "mika" {
         &state.spectrum.mika
@@ -78,22 +79,18 @@ fn preferences(
     state: State<'_, Backend>,
     background: bool,
     spectrum: bool,
+    motion: bool,
 ) {
-    if window.label() == "mika" {
-        state
-            .spectrum
-            .mika
-            .enabled
-            .store(spectrum, Ordering::Relaxed);
+    let listener = if window.label() == "mika" {
+        &state.spectrum.mika
     } else {
-        state
-            .spectrum
-            .main
-            .enabled
-            .store(spectrum, Ordering::Relaxed);
         state.background.store(background, Ordering::Relaxed);
-    }
+        &state.spectrum.main
+    };
+    listener.motion.store(motion, Ordering::Relaxed);
+    listener.enabled.store(spectrum, Ordering::Relaxed);
 }
+
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();

@@ -85,7 +85,9 @@ impl Engine {
         let track = Track::new();
         // Start only after we have bound the track to the current default.
         track.player.pause();
-        track.player.append(self.viz.tap(audio.decoder));
+        track
+            .player
+            .append(self.viz.tap(audio.decoder, self.generation));
         self.offset = audio.start;
         self.q.position = audio.start;
         self.q.format = audio.format;
