@@ -16,6 +16,12 @@
   <radialGradient id="m-skin" cx=".49" cy=".58" r=".56">
     <stop stop-color="#fffaf1"/><stop offset=".78" stop-color="#fff1e6"/><stop offset="1" stop-color="#f9d4c8"/>
   </radialGradient>
+  <radialGradient id="m-lip">
+    <stop stop-color="#eb827c" stop-opacity=".63"/><stop offset=".58" stop-color="#f2a097" stop-opacity=".41"/><stop offset="1" stop-color="#f9aca1" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="m-lip-ink">
+    <stop stop-color="#713e49"/><stop offset=".47" stop-color="#9b585a"/><stop offset="1" stop-color="#703a45"/>
+  </linearGradient>
   <radialGradient id="m-blush"><stop stop-color="#fa8e89" stop-opacity=".63"/><stop offset=".65" stop-color="#fca697" stop-opacity=".34"/><stop offset="1" stop-color="#f3a095" stop-opacity="0"/></radialGradient>
   <linearGradient id="m-body" gradientUnits="userSpaceOnUse" x1="160" y1="189" x2="160" y2="303">
     <stop stop-color="#dc9399"/><stop offset=".38" stop-color="#f4c6bb"/><stop offset=".56" stop-color="#ffe7da"/><stop offset="1" stop-color="#fff4e7"/>
@@ -415,8 +421,14 @@
       <path d="M158 174l1 1.7" stroke="#bc756e" stroke-width="1.2"/>
       <path d="M160 172l.3-2" stroke="#fff" stroke-width="1.8"/>
       <g data-part="mouth">
-        <path d="M156 202Q160 203.5 164 202" stroke="#efb8b0" stroke-width="1.3"/>
-        <path data-part="lip" d="M153 197Q160 196 167 197" stroke="#8d5055" stroke-width="1.75"/>
+        <g data-part="closedMouth" transform="translate(160 197.5)">
+          <g data-part="lowerLip">
+            <ellipse cy="1.3" rx="9.5" ry="4.3" fill="url(#m-lip)"/>
+            <path d="M-5.25 3.14Q-.8 4.55 5.1 3.15C2.65 5.39-2.58 5.49-5.25 3.14" fill="#da807a" opacity=".78"/>
+            <path d="M-3.4 2.05Q-2.1 1.36 .6 1.95Q0 2.7-1.95 2.65Q-3.12 2.61-3.4 2.05" fill="#fffdf6"/>
+          </g>
+          <path data-part="lip" fill="url(#m-lip-ink)" d="M-8.8-.65C-7.1-1.38-3-.82 0-.62C3-.82 7.1-1.38 8.8-.65C7.1 1.17 3 .74 0 .94C-3 .74-7.1 1.17-8.8-.65Z"/>
+        </g>
         <g data-part="yawn" opacity="0">
           <path d="M152 197C152 184 168 184 168 197Q168 208 160 208Q152 208 152 197" fill="#844455" stroke="#78404b" stroke-width="1.55"/>
           <path d="M154 201Q160 197 166 201Q161 212 154 201" fill="#e39398"/>

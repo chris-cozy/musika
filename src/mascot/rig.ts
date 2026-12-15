@@ -42,6 +42,22 @@ function closedLid(bend: number) {
   )
 }
 
+// Keep the crease tapered at both corners and soften the bow as Mika smiles.
+function lipLine(smile: number, pout: number) {
+  const grin = Math.max(0, smile)
+  const width = 8.8 + 4.3 * grin - 2.1 * pout
+  const corner = -0.65 - 3.85 * smile + 2 * pout
+  const edge = corner * 0.59
+  const bow = -0.82 + 0.2 * grin - 2.4 * pout
+  const inner = 3 + 2 * grin
+  return (
+    `M${pt(-width, corner)}C${pt(-width + 1.7, edge - 1)} ${pt(-inner, bow)} 0 -0.62` +
+    `C${pt(inner, bow)} ${pt(width - 1.7, edge - 1)} ${pt(width, corner)}` +
+    `C${pt(width - 1.7, edge + 1.55)} ${pt(inner, bow + 1.56)} 0 0.94` +
+    `C${pt(-inner, bow + 1.56)} ${pt(-width + 1.7, edge + 1.55)} ${pt(-width, corner)}Z`
+  )
+}
+
 // One reversible path, in head coordinates. The band tips forward at chest
 // height, opens as it clears the hair, then settles before the fingers release.
 function headset(phase: number) {
@@ -371,18 +387,18 @@ export function rig(root: HTMLElement) {
       attr('lidL', 'd', closedLid(arc * (bend - 2.7 * q.rubR + 1.65 * q.rollR)))
       attr('lidR', 'd', closedLid(arc * (bend - 2.7 * q.rubL + 1.65 * q.rollL)))
     }
-    move('mouth', shift(turn * 0.26, q.puff * 1.5) + scale(1 + q.happy * 0.54, 1, 160, 197))
-    attr(
-      'lip',
-      'd',
-      q.puff > 0.42
-        ? 'M154 198Q158 195 160 197Q162 195 166 198'
-        : 'M153 197Q160 ' + num(198 + 7 * q.happy - 7 * q.frown) + ' 167 197',
-    )
+    move('mouth', shift(turn * 0.26, q.puff * 1.5))
+    const pout = ease(q.puff)
+    const smile = (q.happy - q.frown) * (1 - pout)
+    move('closedMouth', shift(160, 197.5 + 1.55 * smile))
+    const lipWidth = 1 + 0.2 * smile - 0.14 * pout
+    const lipHeight = 1 - 0.06 * smile + 0.13 * pout
+    move('lowerLip', `scale(${num(lipWidth)} ${num(lipHeight)})`)
+    attr('lip', 'd', lipLine(smile, pout))
     // Close the lips if a click or playback interrupts a covered yawn.
     const palm = right.covering ? right.amount : left.covering ? left.amount : 0
     const yawn = q.yawn * ease((palm - 0.89) / 0.1)
-    fade('lip', 1 - yawn * 3)
+    fade('closedMouth', 1 - yawn * 3)
     fade('yawn', yawn * 2)
     move('yawn', scale(0.7 + yawn * 0.3, yawn, 160, 197))
     move('hair', shift(turn * 0.37, y * 0.12))

@@ -363,6 +363,47 @@ it('rubs each closed eye with a moving knuckle, together or in sequence', () => 
     expect(read(id, 'opacity')).toBe('0')
 })
 
+it('widens the lower lip with a smile and rounds it into a pout', () => {
+  const { draw, read } = fixture()
+  function outline(happy: number, puff: number) {
+    draw({ ...neutral, happy, puff })
+    const [width, height] = read('lowerLip', 'transform')
+      .match(/[\d.]+/g)!
+      .map(Number)
+    const [left, corner] = read('lip')
+      .match(/-?[\d.]+/g)!
+      .map(Number)
+    return { width, height, left, corner }
+  }
+  const resting = outline(0, 0)
+  const smiling = outline(1, 0)
+  const pouting = outline(0, 1)
+  expect(smiling.left).toBeLessThan(resting.left)
+  expect(smiling.corner).toBeLessThan(resting.corner)
+  expect(smiling.width).toBeGreaterThan(resting.width)
+  expect(smiling.height).toBeLessThan(resting.height)
+  expect(pouting.left).toBeGreaterThan(resting.left)
+  expect(pouting.corner).toBeGreaterThan(resting.corner)
+  expect(pouting.width).toBeLessThan(resting.width)
+  expect(pouting.height).toBeGreaterThan(resting.height)
+})
+
+it('blends the mouth contour continuously as the cheeks puff up', () => {
+  const { draw, read } = fixture()
+  let previous: number[] = []
+  for (let i = 0; i <= 100; i++) {
+    draw({ ...neutral, frown: 1, puff: i / 100 })
+    const points = read('lip')
+      .match(/-?[\d.]+/g)!
+      .map(Number)
+    if (previous.length) {
+      expect(points.length).toBe(previous.length)
+      expect(points.every((n, j) => Math.abs(n - previous[j]) < 0.1)).toBe(true)
+    }
+    previous = points
+  }
+})
+
 it.each(['bored', 'sleeping', 'waking'] as const)(
   'covers every %s yawn before opening the mouth',
   (mode) => {
@@ -375,12 +416,14 @@ it.each(['bored', 'sleeping', 'waking'] as const)(
         const active = (id: string) => Number(read(id, 'opacity')) > 0
         if (!active('yawn')) continue
         sawYawn = true
+        if (read('yawn', 'opacity') === '1') expect(active('closedMouth')).toBe(false)
         expect(gestures(f).cover).toBeGreaterThan(0.89)
         expect(['cupR', 'cupL', 'coverR', 'coverL'].filter(active)).toEqual([
           (v >= 2 ? 'cup' : 'cover') + (v % 2 ? 'L' : 'R'),
         ])
         draw({ ...f, phones: 0.5 })
         expect(active('yawn')).toBe(false)
+        expect(read('closedMouth', 'opacity')).toBe('1')
         expect(['cupR', 'cupL', 'coverR', 'coverL', 'rubR', 'rubL'].some(active)).toBe(false)
       }
       expect(sawYawn).toBe(true)
