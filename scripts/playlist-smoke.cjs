@@ -8,6 +8,7 @@ const { setTimeout: sleep } = require('node:timers/promises')
 
 const crypto = require('crypto')
 const companion = process.argv.includes('--companion') ? require('./companion-smoke.cjs') : null
+const discovery = process.argv.includes('--discovery') ? require('./discovery-smoke.cjs') : null
 const requests = [],
   writes = [],
   covers = []
@@ -117,6 +118,8 @@ const api = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost'),
     q = u.searchParams,
     name = u.pathname.slice(6).split('.')[0]
+  if (discovery && u.pathname.startsWith('/ws/2/')) return discovery.catalog(req, res, u)
+  if (discovery && !u.pathname.startsWith('/rest/')) return discovery.artwork(req, res, u, covers)
   requests.push(name)
   const respond = (body = {}) => {
     res.setHeader('Content-Type', 'application/json')
@@ -134,6 +137,8 @@ const api = http.createServer(async (req, res) => {
             .digest('hex') &&
         !q.has('apiKey')
   if (!valid) return fail(40)
+  if (discovery && ['search3', 'getAlbum'].includes(name))
+    return discovery.library({name,q,respond,fail,tracks,albums})
   if (companion)
     return companion.respond({ req, res, name, q, respond, covers, album: albums[0], tracks })
   if (req.method === 'POST') {
@@ -203,7 +208,7 @@ assert.ok(
   'Build the QA configuration first.',
 )
 const output = path.resolve(
-  process.env.QA_OUTPUT || (companion ? 'output/companion' : 'output/playlists'),
+  process.env.QA_OUTPUT || (companion ? 'output/companion' : discovery ? 'output/discovery' : 'output/playlists'),
 )
 fs.mkdirSync(output, { recursive: true })
 process.chdir(output)
@@ -229,6 +234,7 @@ async function run() {
   await new Promise((resolve) => portCheck.close(resolve))
   await new Promise((resolve) => api.listen(0, '127.0.0.1', resolve))
   const url = 'http://127.0.0.1:' + api.address().port
+  if (discovery) opts.env.MUSIKA_QA_CATALOG_PORT = String(api.address().port)
   child = spawn(exe, [], opts)
   console.log('started', child.pid)
   child.on('exit', (code) => console.log('app exit', code))
@@ -299,6 +305,7 @@ async function run() {
     await page.getByTitle('Afterglow · Pale Coast').waitFor()
   }
   if (companion) return companion.run({ page, browser, btn, login, tracks })
+  if (discovery) return discovery.run({ page, btn, login, password: () => { auth = 'pass' }, key: () => { auth = 'key' } })
   await login()
   const side = (name) => page.locator('.lists').getByRole('button', { name, exact: true })
   const goto = async (name) => {

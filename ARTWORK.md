@@ -10,7 +10,7 @@ The Musika contributors created the waveform mark, theme and Mika rig. The origi
 | Mika | [Layered vector portrait](src/mascot/musika.svg) and [animation controller](src/mascot/motion.ts) |
 | Documentation | [Screenshots and animation](docs/images) from the app with fictional library data |
 
-Dusk and the fictional album covers were generated with OpenAI image tools for Musika. The wallpaper draws on Japanese woodblock landscapes and the colors of Catppuccin Mocha. A connected library displays artwork supplied by the user's server. No music or external library is bundled.
+Dusk and the fictional album covers were generated with OpenAI image tools for Musika. The wallpaper draws on Japanese woodblock landscapes and the colors of Catppuccin Mocha. A connected library displays artwork supplied by the user's server. When MusicBrainz is enabled, Musika also displays and locally caches thumbnails from the [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive/API) for search results and wishlist entries. No music or external library is bundled.
 
 Regenerate the platform icons from the project root with `npm run tauri -- icon public/mark.svg`.
 

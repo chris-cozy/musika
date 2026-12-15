@@ -34,6 +34,7 @@ export type View = {
     | 'Artists'
     | 'Tracks'
     | 'Favorites'
+    | 'Wishlist'
     | 'History'
     | 'Queue'
     | 'Search'
@@ -43,6 +44,7 @@ export type View = {
     | 'Playlists'
   item?: Item
   query?: string
+  catalogArtist?: string
 }
 export type Sort = 'newest' | 'alphabeticalByName' | 'alphabeticalByArtist' | 'frequent' | 'recent'
 export type Snapshot = {
@@ -140,7 +142,7 @@ const titles = [
   ['Indigo', 'Perfume', 'Petals'],
   ['Last Train', 'Signal', 'Platform 8'],
 ]
-const demoAlbums = covers.map((name, i) =>
+export const demoAlbums = covers.map((name, i) =>
   item(
     {
       name,
@@ -153,10 +155,10 @@ const demoAlbums = covers.map((name, i) =>
     'album',
   ),
 )
-const demoArtists = names.map((name, i) =>
+export const demoArtists = names.map((name, i) =>
   item({ name, id: 'artist-' + i, coverArt: 'demo-' + i, albumCount: 1 }, 'artist'),
 )
-const demoSongs = demoAlbums.flatMap((a, i) =>
+export const demoSongs = demoAlbums.flatMap((a, i) =>
   titles[i].map((title, k) =>
     item({
       ...a,

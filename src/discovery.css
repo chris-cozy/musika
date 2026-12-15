@@ -1,0 +1,247 @@
+.result-scroll {
+  padding: 0 4px 20px;
+}
+.provider,
+.catalog-legend,
+.catalog-loading,
+.catalog-error,
+.catalog-actions,
+.catalog-row,
+.wish-tools,
+.wish-tools label,
+.availability,
+.result-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.provider,
+.catalog-legend,
+.catalog-error,
+.catalog-loading,
+.catalog-more,
+.catalog-match .text-link {
+  font-size: 13px;
+}
+.provider,
+.availability.missing,
+.catalog-legend svg,
+.catalog-row .spin {
+  color: var(--accent);
+}
+.provider {
+  gap: 5px;
+}
+.catalog-legend,
+.catalog-loading,
+.catalog-details p,
+.wish-empty p {
+  color: var(--muted);
+}
+.catalog-legend {
+  padding: 0 8px 8px;
+}
+.catalog-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border: 1px solid #f9e2af45;
+  border-radius: 9px;
+  background: #f9e2af0d;
+  color: #f9e2af;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.catalog-notice button {
+  padding: 5px;
+}
+.catalog-error,
+.catalog-loading {
+  margin: 8px 12px;
+  flex-wrap: wrap;
+}
+.catalog-error,
+.availability.uncertain {
+  color: #f9e2af;
+}
+.availability.owned {
+  color: var(--mint);
+}
+.result-group {
+  padding: 7px 0 12px;
+}
+.result-group + .result-group {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+}
+.result-group h2 {
+  padding: 0 8px 5px;
+  font-size: 17px;
+}
+.result-group .spin {
+  width: 16px;
+  height: 16px;
+}
+.catalog-more,
+.catalog-match .text-link {
+  padding: 5px 10px;
+}
+.catalog-match > button {
+  margin: 0 0 6px 53px;
+}
+.catalog-row {
+  min-height: 60px;
+  padding: 6px 10px;
+  border-radius: 9px;
+}
+.catalog-row:hover,
+.catalog-result.expanded {
+  border-radius: 10px;
+  background: #d0c7ff10;
+}
+.catalog-row .art {
+  width: 44px;
+  border-radius: 7px;
+}
+.catalog-row .track-name {
+  text-align: left;
+}
+.catalog-row .track-name > svg {
+  color: var(--muted);
+}
+.catalog-row .track-name:hover > svg {
+  color: var(--accent);
+}
+.catalog-row .song-label {
+  flex: 1;
+}
+.catalog-row .availability {
+  margin-inline: 5px;
+}
+.catalog-result.expanded {
+  padding-bottom: 8px;
+}
+.edition-picker {
+  padding: 4px 10px;
+}
+.edition-picker .sort select {
+  width: 100%;
+  max-width: 100%;
+}
+.catalog-actions {
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 5px 10px;
+  flex-wrap: wrap;
+}
+.catalog-actions .outline {
+  margin-right: auto;
+}
+.catalog-details {
+  padding: 4px 12px;
+}
+.release-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.release-summary .art,
+.wish[data-kind='album'].expanded .art {
+  width: clamp(76px, 9vw, 110px);
+}
+.release-summary p {
+  min-width: 0;
+}
+.catalog-details p,
+.wish-empty p {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.edition-tracks {
+  list-style: none;
+  padding: 0;
+  margin: 9px 0 0;
+}
+.edition-tracks li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  border-top: 1px solid var(--edge);
+  padding: 5px 0;
+  font-size: 14px;
+}
+.wish-empty p {
+  max-width: 330px;
+}
+.wish-tools {
+  justify-content: space-between;
+  margin: 0 20px 12px;
+}
+.wish-tools label {
+  min-width: 0;
+  max-width: 210px;
+  border-radius: 8px;
+  border: 1px solid #b4afda55;
+  padding: 7px;
+}
+.wish-tools input {
+  width: 100%;
+  font-size: 13px;
+  padding: 0;
+}
+.wish-tools .switch button {
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.wish-progress {
+  color: var(--accent);
+  font-size: 12px;
+}
+.wish .catalog-row {
+  gap: 3px;
+  min-height: 74px;
+}
+.result-scroll .empty {
+  min-height: 160px;
+}
+@media (max-width: 1030px) {
+  .catalog-row {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .wish-tools {
+    margin-inline: 12px;
+  }
+  .wish-tools .switch button {
+    padding-inline: 8px;
+  }
+  .catalog-row .icon {
+    width: 27px;
+  }
+  .catalog-row .track-name {
+    gap: 7px;
+  }
+  .catalog-row .art {
+    width: 36px;
+  }
+  .catalog-row .song-label small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 600px) {
+  .workspace .side .nav,
+  .workspace .side.has-mascot .nav {
+    height: 28px;
+  }
+  .workspace .side {
+    overflow-y: auto;
+  }
+}

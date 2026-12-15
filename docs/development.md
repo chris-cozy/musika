@@ -37,8 +37,11 @@ npm install --no-save --package-lock=false playwright-core
 npm run tauri -- build --no-bundle --config scripts/qa-config.json
 node scripts/playlist-smoke.cjs
 node scripts/playlist-smoke.cjs --drag
+node scripts/playlist-smoke.cjs --discovery
 node scripts/playlist-smoke.cjs --companion
 ```
+
+The `--discovery` run serves fictional MusicBrainz, Cover Art Archive and Navidrome responses on loopback. It verifies opt-in, mixed-result paging, request spacing, retry, keyboard controls, album editions, account isolation and automatic fulfillment. It also checks cover redirects, shared downloads, missing artwork and cached covers with discovery off. Screenshots at both window sizes go to `output/discovery`. The QA build accepts a local catalog port from the runner and never searches the public catalog.
 
 The `--companion` run needs a Windows audio output device. It streams silent PCM, exercises transport with the main window hidden, delays a cover and a stream, checks keyboard and reduced-motion behavior, restores a paused queue and waits one minute for sleep before resuming. It also checks live outfit and headphone choices in both windows, reports animation updates per second and verifies that Mika lowers her headphones after the pause delay and raises them on resume. It saves companion screenshots in `output/companion`.
 
