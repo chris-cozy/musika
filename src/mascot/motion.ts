@@ -369,6 +369,8 @@ function smoothYawn(p: number) {
 export type Pose = ReturnType<typeof pose>
 // phones is linear progress along the reversible pickup, fitting and release.
 export type Frame = Pose & {
+  neck?: boolean
+  stow?: number
   locks?: ReturnType<Hair['follow']>
   phones: number
   mode: Mode
@@ -390,6 +392,8 @@ export class Animator {
   private glance = 0
   private phase = 0
   private pulse = new ListeningPulse()
+  private neck = false
+  private stowAt = Infinity
   private hair = new Hair()
   private beat = 0
   private previous?: Pose
@@ -484,6 +488,9 @@ export class Animator {
   get removalTime() {
     return this.removeAt - this.clockOffset
   }
+  get stowTime() {
+    return this.stowAt - this.clockOffset
+  }
   get sleepAt() {
     return this.deadline - this.clockOffset
   }
@@ -495,8 +502,10 @@ export class Animator {
       this.wearing = true
       this.removeAt = -Infinity
     } else if (!playing && this.wearing) {
-      if (this.removeAt === -Infinity)
+      if (this.removeAt === -Infinity) {
+        if (this.phase >= 0.68) this.neck = input.headphoneRest !== 'away'
         this.removeAt = now + (this.phase >= 0.68 ? (input.headphoneDelay ?? 8) * 1000 : 0)
+      }
       if (now >= this.removeAt) this.wearing = false
     }
     // The standalone preview runs without native events.
@@ -528,7 +537,19 @@ export class Animator {
       this.wearing && this.scene.mode !== 'sleeping' && (!waking || now >= wearAt) ? 1 : 0
     const step = wasWearing !== this.wearing ? Math.min(40, dt) : dt
     const travel = waking && target ? Math.min(step, now - wearAt) : step
-    this.phase = still ? target : clamp(this.phase + (target ? travel : -travel) / headsetDuration)
+    this.stowAt = this.neck && !target ? this.deadline - headsetDuration : Infinity
+    const stow =
+      this.neck &&
+      !target &&
+      (input.headphoneRest === 'away' || now >= this.stowAt || this.phase < 0)
+    const floor = stow ? -1 : 0
+    this.phase = still
+      ? target || floor
+      : Math.max(floor, Math.min(1, this.phase + (target ? travel : -travel) / headsetDuration))
+    if (this.phase <= -1 || due) {
+      this.phase = 0
+      this.neck = false
+    }
   }
   frame(localNow: number, input: Input): Frame {
     const { playing, loading, idle, intensity, reduced, energy, shared } = input
@@ -559,12 +580,16 @@ export class Animator {
         minutes > 0 && this.quietSince !== undefined ? this.quietSince + minutes * 60000 : Infinity
       const h = shared.headset
       this.removeAt = h.removeAt ?? Infinity
+      this.stowAt = h.stowAt ?? Infinity
+      this.neck = !!h.neck
       this.phase = still
         ? h.removeAt === null || now < h.removeAt
           ? 1
-          : 0
+          : now >= this.stowAt
+            ? -1
+            : 0
         : headsetPhase(h, now, headsetDuration)
-      if (this.phase > 0 && this.phase < 1) cue = undefined
+      if (Math.abs(this.phase) > 0 && Math.abs(this.phase) < 1) cue = undefined
       const next = sharedScene(shared, now, input, cue)
       if (next.mode === 'waking' && this.scene.mode !== 'waking') this.wakeFrom = this.previous
       if (next.mode !== 'waking') this.wakeFrom = undefined
@@ -626,7 +651,9 @@ export class Animator {
     this.previous = result
     const frame = {
       ...result,
-      phones: this.phase,
+      phones: Math.max(0, this.phase),
+      neck: this.neck && this.phase > -1 && !sleeping,
+      stow: Math.max(0, -this.phase),
       mode: scene.mode,
       variant: scene.variant,
       reaction: cue?.kind,
@@ -638,7 +665,7 @@ export class Animator {
       const over = frame.y - edge
       frame.y = edge + over / Math.hypot(1, over / (over < 0 ? 3 : 4))
     }
-    if (this.phase > 0 && this.phase < 1) {
+    if (this.phase > 0 && this.phase < 1 && !frame.neck) {
       // Follow the cups with her eyes, then dip and blink as the band passes.
       // Apply after pose smoothing so reversing mid-lift retraces the same path.
       const hold = smooth(this.phase / 0.18) * smooth((0.92 - this.phase) / 0.31)
@@ -652,6 +679,11 @@ export class Animator {
       frame.tilt *= 1 - 0.8 * hold
       frame.shoulders *= 1 - hold
       frame.y = frame.y * (1 - hold) + 6 * dip
+    } else if (frame.neck) {
+      const glance = pulse(this.phase, 0.35, 0.35) + pulse(this.phase, -0.41, 0.4)
+      frame.up += 3 * glance
+      frame.tilt *= 1 - 0.72 * glance
+      frame.y += 2 * glance
     }
     return { ...frame, locks: this.hair.follow(frame, dt, calm) }
   }

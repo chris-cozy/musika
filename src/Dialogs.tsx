@@ -357,7 +357,7 @@ function Settings() {
             </select>
           </label>
           <label className="option">
-            Remove headphones
+            Headphone pause delay
             <select
               className="mika-delay"
               value={style.headphoneDelay}
@@ -368,6 +368,19 @@ function Settings() {
                   {x ? 'After ' + x + ' seconds' : 'Immediately'}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="option">
+            After pause delay
+            <select
+              className="mika-delay"
+              value={style.headphoneRest}
+              onChange={(e) =>
+                customize({ headphoneRest: e.target.value === 'neck' ? 'neck' : 'away' })
+              }
+            >
+              <option value="neck">Rest around neck</option>
+              <option value="away">Put away</option>
             </select>
           </label>
           <label className="option">

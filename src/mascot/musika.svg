@@ -354,6 +354,10 @@
   </g>
 </defs>
 <g data-part="body">
+  <g data-part="rearBand" opacity="0">
+    <use xlink:href="#m-curve" stroke="#201c30" stroke-width="19"/>
+    <use xlink:href="#m-curve" stroke="url(#m-band)" stroke-width="12"/>
+  </g>
   <g data-part="torso">
     <!-- A natural shoulder line and a simple black camisole. -->
     <path d="M129 190Q133 222 116 232Q104 238 69 241L67 262Q84 292 82.5 332L90 395H230L237.5 332Q236 292 253 262L251 241Q216 238 204 232Q187 222 191 190Z" fill="url(#m-body)"/>
@@ -504,6 +508,8 @@
         </g>
       </g>
     </g>
+  </g>
+  <g data-part="phoneAnchor">
     <g data-part="phones" opacity="0">
       <g data-part="phoneBand">
         <!-- The foam rests on the crown. Only the arch flexes when lifted. -->

@@ -119,6 +119,38 @@ it('carries an opaque headset with both hands from below the crop to the temples
   for (const side of ['L', 'R']) expect(read('raised' + side, 'opacity')).toBe('0')
 })
 
+it('anchors resting cups to shoulders and keeps both wrists on the rotating hinges', () => {
+  for (const tilt of [-14, 0, 14]) {
+    for (let i = -70; i <= 100; i++) {
+      const q = {
+        ...neutral,
+        tilt,
+        x: 5,
+        neck: true,
+        phones: Math.max(0, i / 100),
+        stow: Math.max(0, -i / 100),
+      }
+      const s = skeleton(q)
+      if (!i) {
+        for (const value of [s.reach, s.phoneTilt, s.phoneX, s.phoneY]) expect(value).toBeCloseTo(0)
+      }
+      if (s.reach !== 1) continue
+      for (const sign of [-1, 1]) {
+        const hand = sign === 1 ? s.right : s.left
+        const a = (hand.angle * Math.PI) / 180
+        const b = (sign * s.phoneTilt * Math.PI) / 180
+        const dx = -102 - s.extension,
+          dy = s.bandY - 89
+        expect(hand.wrist.x + 14 * Math.cos(a) + 88 * Math.sin(a)).toBeCloseTo(
+          160 + sign * s.phoneX + dx * Math.cos(b) - dy * Math.sin(b),
+        )
+        expect(hand.wrist.y + 14 * Math.sin(a) - 88 * Math.cos(a)).toBeCloseTo(
+          211 + s.phoneY + dy * Math.cos(b) + dx * Math.sin(b),
+        )
+      }
+    }
+  }
+})
 it('keeps rigid cups aligned with the flexing band through the entire lift', () => {
   const { draw, read } = fixture()
   for (let i = 0; i <= 80; i++) {

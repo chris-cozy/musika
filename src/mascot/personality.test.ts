@@ -78,6 +78,34 @@ it('keeps native reaction and headset timing across independent clocks and hidde
   expect(sample(3200, { shared: hidden }).mode).toBe('idle')
   expect(sample(50, { shared: { ...hidden, now: 340000 } }).mode).toBe('sleeping')
 })
+it('restores the collar and releases both hands on either clock, even without idle motion', () => {
+  const headset = { from: 0, at: 0, removeAt: 2400, neck: true, stowAt: 61000 }
+  const shared = { ...resting, headset, quietSince: 2400 }
+  const options = { shared, idle: false, sleepMinutes: 1 }
+  const late = { ...options, shared: { ...shared, now: 6000, received: 50 } }
+  const parked = sample(6000, options)
+  expect(sample(50, late)).toEqual(parked)
+  expect(parked).toMatchObject({ phones: 0, neck: true, stow: 0 })
+  expect(gestures(parked).reach).toBe(0)
+  expect(gestures({ ...parked, chin: 1 }).support).toBe(1)
+  expect(gestures(sample(3100, options)).reach).toBe(1)
+  expect(gestures(sample(61700, options)).reach).toBe(1)
+  expect(sample(62400, options)).toMatchObject({ neck: false, mode: 'sleeping' })
+  expect(sample(3100, { ...options, reduced: true })).toMatchObject({ phones: 0, neck: true })
+  expect(sample(61700, { ...options, intensity: 0 }).neck).toBe(false)
+})
+it('uses the same pause choices in the browser preview', () => {
+  for (const headphoneRest of ['neck', 'away'] as const) {
+    const a = new Animator()
+    const input = { ...idle, headphoneRest, headphoneDelay: 0 }
+    a.frame(0, { ...input, playing: true })
+    a.frame(1500, { ...input, playing: true })
+    a.frame(1500, input)
+    expect(a.frame(3000, input).neck).toBe(headphoneRest === 'neck')
+    a.frame(3100, { ...input, playing: true })
+    expect(a.frame(4700, { ...input, playing: true }).phones).toBe(1)
+  }
+})
 it('cycles through complete non-repeating shared variation sets', () => {
   for (let seed = 0; seed < 20; seed++) {
     const choices = Array.from({ length: 24 }, (_, slot) => variantAt(seed, slot))

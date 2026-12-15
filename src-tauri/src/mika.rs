@@ -54,6 +54,7 @@ pub struct Options {
     reactive: bool,
     beat_sync: bool,
     headphone_delay: u8,
+    headphone_rest: String,
     head_pats: bool,
     drag_reactions: bool,
     contextual: bool,

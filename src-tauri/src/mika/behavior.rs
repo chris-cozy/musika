@@ -51,13 +51,37 @@ pub struct Headset {
     from: f32,
     at: u64,
     remove_at: Option<u64>,
+    neck: bool,
+    stow_at: Option<u64>,
 }
 impl Headset {
+    // 1 = ears, 0 = original pickup position or collar. On the collar route
+    // only, -1 is put away. No background timer is needed to finish either leg.
     fn phase(self, t: u64) -> f32 {
         let end = self.remove_at.unwrap_or(t).min(t);
-        ((self.from + end.saturating_sub(self.at) as f32 / 1400.).min(1.)
-            - (t - end) as f32 / 1400.)
-            .max(0.)
+        let top = (self.from + end.saturating_sub(self.at) as f32 / 1400.).min(1.);
+        let pos = top - (t - end) as f32 / 1400.;
+        if self.neck {
+            if top < 0. {
+                return pos.max(-1.);
+            }
+            if let Some(stow) = self.stow_at.filter(|&s| t >= s) {
+                return pos.max(0.) - ((t - stow) as f32 / 1400.).min(1.);
+            }
+        }
+        pos.max(0.)
+    }
+
+    fn stow(&mut self, t: u64) {
+        let pos = self.phase(t);
+        if pos < 0. {
+            return;
+        }
+        self.remove_at = Some(self.remove_at.unwrap_or(t).min(t));
+        if self.neck && pos >= 0.68 {
+            self.neck = false;
+        }
+        self.stow_at = self.neck.then_some(t + (pos * 1400.).ceil() as u64);
     }
 }
 
@@ -105,6 +129,7 @@ pub struct Mind {
     state: MikaState,
     sleep: u64,
     delay: u64,
+    rest_on_neck: bool,
     paused_at: Option<u64>,
     contextual: bool,
     drag_reactions: bool,
@@ -134,10 +159,13 @@ impl Default for Mind {
                     at: 0,
                     from: 0.,
                     remove_at: Some(0),
+                    neck: false,
+                    stow_at: None,
                 },
             },
             sleep: 300000,
             delay: 8000,
+            rest_on_neck: true,
             contextual: true,
             drag_reactions: true,
             paused_at: None,
@@ -163,6 +191,7 @@ impl Mind {
         *self = Self {
             origin: self.origin,
             delay: self.delay,
+            rest_on_neck: self.rest_on_neck,
             sleep: self.sleep,
             contextual: self.contextual,
             drag_reactions: self.drag_reactions,
@@ -172,21 +201,35 @@ impl Mind {
         self.state.quiet_since = Some(self.now());
     }
     pub fn configure(&mut self, opts: &super::Options) {
+        let now = self.now();
         self.sleep = u64::from(opts.sleep_minutes) * 60000;
         self.delay = u64::from(opts.headphone_delay.min(30)) * 1000;
+        self.rest_on_neck = opts.headphone_rest == "neck";
         self.contextual = opts.contextual;
         self.drag_reactions = opts.drag_reactions;
         if let Some(t) = self.paused_at {
             let h = &mut self.state.headset;
-            if h.remove_at
-                .is_some_and(|end| end > self.origin.elapsed().as_millis() as u64)
-            {
-                h.remove_at = Some(t + self.delay);
+            if h.remove_at.is_some_and(|end| end > now) {
+                h.remove_at = Some((t + self.delay).max(now));
+                h.neck = self.rest_on_neck;
+            } else if h.neck && !self.rest_on_neck && h.stow_at.is_none_or(|x| x > now) {
+                h.stow(now);
             }
+            self.bedtime(now);
         }
         if !opts.companion {
             self.drag = None;
         }
+    }
+    fn bedtime(&mut self, now: u64) {
+        let Some(since) = self.state.quiet_since else {
+            return;
+        };
+        let h = &mut self.state.headset;
+        if !h.neck || h.stow_at.is_some_and(|t| now >= t) || !self.rest_on_neck {
+            return;
+        }
+        h.stow_at = (self.sleep > 0).then_some(since + self.sleep.saturating_sub(1400));
     }
     fn asleep(&self, t: u64) -> Option<u64> {
         let deadline = self.state.quiet_since? + self.sleep;
@@ -255,16 +298,20 @@ impl Mind {
                 self.paused_at = Some(t);
                 // Only seated headphones get a grace period. Never finish a
                 // half-raised pickup in response to pause.
-                h.remove_at = Some(if h.phase(t) >= 0.68 && track.is_some() {
-                    t + self.delay
-                } else {
-                    t
-                });
+                let seated = h.phase(t) >= 0.68 && track.is_some();
+                if seated {
+                    h.neck = self.rest_on_neck;
+                }
+                h.remove_at = Some(if seated { t + self.delay } else { t });
+                self.bedtime(t);
+                if !self.rest_on_neck && self.state.headset.neck {
+                    self.state.headset.stow(t);
+                }
             }
             if track.is_none() {
                 self.last_track = None;
-                self.state.headset.remove_at =
-                    Some(self.state.headset.remove_at.unwrap_or(t).min(t));
+                self.paused_at = None;
+                self.state.headset.stow(t);
             }
             return;
         }
@@ -275,10 +322,14 @@ impl Mind {
             self.state.listening_since = Some(t);
             self.paused_at = None;
             let at = self.state.wake_at.map_or(t, |w| t.max(w + 3420));
+            let from = self.state.headset.phase(t);
+            let neck = self.state.headset.neck && from > -1.;
             self.state.headset = Headset {
                 at,
-                from: self.state.headset.phase(t),
+                from: if neck { from } else { from.max(0.) },
                 remove_at: None,
+                neck,
+                stow_at: None,
             };
         }
         if self.last_track.as_deref() != track {
@@ -318,6 +369,7 @@ impl Mind {
         self.wake(t);
         if self.state.quiet_since.is_some() {
             self.state.quiet_since = Some(t);
+            self.bedtime(t);
         }
         if self.waking(t) {
             return;
@@ -392,6 +444,61 @@ impl Mind {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn collar_reverses_and_stows_before_sleep_without_timer_events() {
+        let mut m = Mind {
+            sleep: 60000,
+            ..Default::default()
+        };
+        m.playback(0, true, false, Some("a"), 1);
+        m.playback(2000, false, false, Some("a"), 1);
+        let h = m.state.headset;
+        assert!(h.neck);
+        assert_eq!(h.phase(10000), 1.);
+        assert_eq!(h.phase(10700), 0.5);
+        assert_eq!(h.phase(17000), 0.);
+        assert_eq!(h.phase(61300), -0.5);
+        assert_eq!(h.phase(62000), -1.);
+        m.playback(10700, true, false, Some("a"), 1);
+        assert_eq!(m.state.headset.phase(10700), 0.5);
+        assert_eq!(m.state.headset.phase(11400), 1.);
+        m.playback(12000, false, false, Some("a"), 1);
+        m.interact(20000, MikaInteraction::Touch);
+        assert_eq!(m.state.headset.stow_at, Some(78600));
+        m.playback(79300, true, false, Some("a"), 1);
+        assert_eq!(m.state.headset.phase(79300), -0.5);
+        assert_eq!(m.state.headset.phase(80000), 0.);
+        assert_eq!(m.state.headset.phase(81400), 1.);
+    }
+    #[test]
+    fn stowed_headsets_stay_away_until_an_actual_start() {
+        for rest_on_neck in [false, true] {
+            let mut m = Mind {
+                rest_on_neck,
+                sleep: 0,
+                ..Default::default()
+            };
+            m.playback(0, false, false, Some("a"), 1);
+            assert!(!m.state.headset.neck);
+            m.playback(100, true, false, Some("a"), 1);
+            m.playback(400, false, false, Some("a"), 1);
+            assert!(!m.state.headset.neck);
+            m.playback(1500, true, false, Some("a"), 1);
+            m.playback(3200, false, false, Some("a"), 1);
+            let h = m.state.headset;
+            assert_eq!(h.neck, rest_on_neck);
+            assert_eq!(h.remove_at, Some(11200));
+            assert_eq!(h.phase(500000), 0.);
+            m.playback(500000, false, false, None, 1);
+            assert_eq!(
+                m.state.headset.phase(501400),
+                if rest_on_neck { -1. } else { 0. }
+            );
+            m.reset();
+            assert!(!m.state.headset.neck);
+            assert_eq!(m.rest_on_neck, rest_on_neck);
+        }
+    }
     #[test]
     fn quiet_time_and_headset_survive_buffering_and_touches() {
         let mut m = Mind::default();

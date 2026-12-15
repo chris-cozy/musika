@@ -37,17 +37,24 @@ export interface MikaState {
   shortNap: boolean
   naps: number
   mood: { at: number; contentment: number; annoyance: number; curiosity: number }
-  headset: { at: number; from: number; removeAt: number | null }
+  headset: {
+    at: number
+    from: number
+    removeAt: number | null
+    neck?: boolean
+    stowAt?: number | null
+  }
   reaction: Reaction | null
 }
 export type PortraitState = MikaState & { received: number }
 
 export function headsetPhase(h: MikaState['headset'], t: number, duration: number) {
   const end = Math.min(t, h.removeAt ?? t)
-  return Math.max(
-    0,
-    Math.min(1, h.from + Math.max(0, end - h.at) / duration) - (t - end) / duration,
-  )
+  const top = Math.min(1, h.from + Math.max(0, end - h.at) / duration)
+  const pos = top - (t - end) / duration
+  if (h.neck && top < 0) return Math.max(-1, pos)
+  const stow = h.neck && h.stowAt != null ? Math.max(0, Math.min(1, (t - h.stowAt) / duration)) : 0
+  return Math.max(0, pos) - stow
 }
 export function moodAt(m: MikaState['mood'], now: number) {
   const dt = Math.max(0, now - m.at)
@@ -148,6 +155,7 @@ export function currentRhythm(
 export type PersonalityOptions = {
   beatSync?: boolean
   headphoneDelay?: number
+  headphoneRest?: 'neck' | 'away'
   headPats?: boolean
   dragReactions?: boolean
   contextual?: boolean

@@ -54,6 +54,7 @@ export const defaults = {
   reactions: true,
   beatSync: true,
   headphoneDelay: 8,
+  headphoneRest: 'neck' as 'neck' | 'away',
   headPats: true,
   dragReactions: true,
   contextual: true,
@@ -71,6 +72,7 @@ function preferences() {
     if (!removalDelays.includes(prefs.headphoneDelay))
       prefs.headphoneDelay = defaults.headphoneDelay
     if (!sleepOptions.includes(prefs.sleepMinutes)) prefs.sleepMinutes = defaultSleepMinutes
+    if (prefs.headphoneRest !== 'away') prefs.headphoneRest = 'neck'
     return { ...prefs, ...restoreWallpaperPrefs(prefs) }
   } catch {
     return defaults
@@ -301,6 +303,7 @@ function mikaOptions(p: Prefs) {
     reactive,
     beatSync,
     headphoneDelay,
+    headphoneRest,
     headPats,
     dragReactions,
     contextual,
@@ -317,6 +320,7 @@ function mikaOptions(p: Prefs) {
     reactive,
     beatSync,
     headphoneDelay,
+    headphoneRest,
     headPats,
     dragReactions,
     contextual,

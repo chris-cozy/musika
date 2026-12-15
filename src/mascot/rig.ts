@@ -61,7 +61,23 @@ function lipLine(smile: number, pout: number) {
 
 // One reversible path, in head coordinates. The band tips forward at chest
 // height, opens as it clears the hair, then settles before the fingers release.
-function headset(phase: number) {
+function headset(phase: number, neck = false, stow = 0) {
+  if (neck) {
+    const lower = 1 - ease((phase - 0.25) / 0.43)
+    const inward = 1 - ease((phase - 0.24) / 0.26)
+    const away = ease((stow - 0.27) / 0.49)
+    const extension = 7 * (lower - inward) - 48 * inward + 23 * away
+    const bandY = 113 * lower + 174 * away
+    return {
+      extension,
+      bandY,
+      spread: 1 + extension / 102,
+      bandHeight: 1 - 0.86 * lower,
+      collar: inward,
+      cupAngle: -19 * inward * (1 - away),
+      behind: 1 - ease((phase - 0.59) / 0.085),
+    }
+  }
   const pickup = ease((phase - 0.035) / 0.19)
   const lift = ease((phase - 0.33) / 0.22)
   const settle = ease((phase - 0.55) / 0.13)
@@ -73,14 +89,18 @@ function headset(phase: number) {
   // The rails pivot at x = 58 and 262. Only the arch changes shape.
   const spread = 1 + extension / 102
   const bandHeight = 1 - 0.82 * (1 - upright) - clearance / 130
-  return { bandY, extension, spread, bandHeight }
+  return { bandY, extension, spread, bandHeight, collar: 0, cupAngle: 0, behind: 0 }
 }
 
 // Only one pair of arms is ever in front of the torso. Withdraw one wrist
 // below the crop before the next gesture starts, including on interrupted clicks.
 export function gestures(q: Frame) {
   // Pick up below the crop and keep both wrists locked until the cups are seated.
-  const travel = Math.min(1, q.phones / 0.075, (1 - q.phones) / 0.3)
+  const travel = q.neck
+    ? q.stow
+      ? Math.min(1, q.stow / 0.26, (1 - q.stow) / 0.18)
+      : Math.min(1, q.phones / 0.24, (1 - q.phones) / 0.3)
+    : Math.min(1, q.phones / 0.075, (1 - q.phones) / 0.3)
   // Keep a single pair of forearms through interrupted and blended poses.
   // The stronger gesture takes over only as the other wrist leaves the crop.
   const rubbing = Math.max(q.rubR, q.rubL)
@@ -106,7 +126,11 @@ export function skeleton(q: Frame) {
   const tilt = 0.82 * q.tilt
   const turn = q.turn * 0.8
   const shoulderTilt = tilt * 0.18
-  const { spread, extension, bandY, bandHeight } = headset(q.phones)
+  const { spread, extension, bandY, bandHeight, collar, cupAngle, behind } = headset(
+    q.phones,
+    q.neck,
+    q.stow,
+  )
   const lift = (q.shoulders - 2.4 * q.inhale) * 0.55 - 4 * reach * ease(1 - bandY / 230) - 2 * fold
   function atHead(target: Point, mirror: boolean) {
     const p = around(
@@ -121,6 +145,12 @@ export function skeleton(q: Frame) {
     )
     return { x: mirror ? 320 - local.x : local.x, y: local.y }
   }
+  // In shoulder space the collar is stationary. The cups and each wrist
+  // share a pivot as the headset transfers between the head and collar.
+  const pivot = atHead({ x: 160, y: 211 }, false)
+  const phoneX = (pivot.x - 160) * (1 - collar)
+  const phoneY = (pivot.y - 211) * (1 - collar)
+  const phoneTilt = (tilt - shoulderTilt) * (1 - collar)
   function arm(mirror: boolean) {
     const cheek = support > 0 && !mirror
     const direction = mirror ? -1 : 1
@@ -144,7 +174,7 @@ export function skeleton(q: Frame) {
         (mirror ? 2 : -2) * fold,
       y: 403 - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
     }
-    const grip = ease((bandY - 15) / 100)
+    const grip = q.neck ? 0 : ease((bandY - 15) / 100)
     // Slide only the occupied cup along its rail and move the wrist with it.
     const nudge = q.nudge * Math.min(adjust, mirror ? q.adjustL : q.adjustR)
     let aim = cheek
@@ -167,7 +197,15 @@ export function skeleton(q: Frame) {
       )
       aim = { x: contact.x - offset.x, y: contact.y - offset.y }
     }
-    const target = atHead(aim, mirror)
+    const holding = hand > 0 && !rubbing && !covering && !cheek
+    if (holding) aim = around(aim, { x: 58 - extension, y: 122 + bandY }, cupAngle)
+    const target = holding
+      ? around(aim, { x: 160, y: 211 }, phoneTilt * direction)
+      : atHead(aim, mirror)
+    if (holding) {
+      target.x += direction * phoneX
+      target.y += phoneY
+    }
     // Clear the cups outwards before letting the hands drop back inwards.
     const withdraw = cheek ? 21 : covering ? -14 : rubbing ? -16 : 28 - 72 * amount
     const wrist = {
@@ -175,7 +213,10 @@ export function skeleton(q: Frame) {
       y: target.y * amount + (cheek ? 477 : 458) * (1 - amount),
     }
     const relax = cheek ? 9 : rubbing || covering ? 12 : 12 - 52 * amount
-    const angle = amount * ((tilt - shoulderTilt) * direction + bend) + relax * (1 - amount)
+    const angle =
+      amount *
+        (holding ? phoneTilt * direction + cupAngle : (tilt - shoulderTilt) * direction + bend) +
+      relax * (1 - amount)
     return { amount, cheek, rubbing, covering, cupped, elbow, wrist, angle, nudge }
   }
   return {
@@ -191,6 +232,11 @@ export function skeleton(q: Frame) {
     extension,
     bandY,
     bandHeight,
+    phoneX,
+    phoneY,
+    phoneTilt,
+    cupAngle,
+    behind,
     right: arm(false),
     left: arm(true),
   }
@@ -348,6 +394,8 @@ export function rig(root: HTMLElement) {
     root.dataset.mode = q.mode
     if (root.dataset.reaction !== (q.reaction ?? '')) root.dataset.reaction = q.reaction ?? ''
     root.dataset.variation = String(q.variant)
+    const position = q.phones === 1 ? 'worn' : q.phones > 0 || (q.neck && q.stow) ? 'moving' : q.neck ? 'neck' : 'away'
+    if (root.dataset.headset !== position) root.dataset.headset = position
 
     const {
       right,
@@ -363,6 +411,11 @@ export function rig(root: HTMLElement) {
       extension,
       bandY,
       bandHeight,
+      phoneX,
+      phoneY,
+      phoneTilt,
+      cupAngle,
+      behind,
     } = skeleton(q)
     const shoulders = shift(0, lift) + rotate(shoulderTilt, 160, 258)
     move('body', shift(q.x * 0.4, y * 0.38))
@@ -475,22 +528,27 @@ export function rig(root: HTMLElement) {
     move('napeR', rotate(q.locks?.napeR ?? 0, 259, 157))
     move('leftLock', rotate(-tilt * 0.18 + q.hair * 0.72 + q.bounce * 0.22, 86, 84))
     move('rightLock', rotate(-tilt * 0.18 + q.hair * 0.72 - q.bounce * 0.22, 234, 84))
-    fade('phones', q.phones > 0 ? 1 : 0)
+    const anchor = shoulders + shift(phoneX, phoneY) + rotate(phoneTilt, 160, 211)
+    move('phoneAnchor', anchor)
+    fade('phones', q.phones > 0 || q.neck ? 1 : 0)
+    fade('rearBand', behind)
+    fade('phoneBand', 1 - behind)
     move('phones', shift(0, bandY))
     // Only the arch flexes. Translate the cups with the hands so both
     // cushions stay parallel to the temples as they settle over the ears.
     move('phoneBand', scale(spread, bandHeight, 160, 122, 10000))
     // Keep the near edge of the tilted headband thick as the arch foreshortens.
-    const rim = q.phones > 0 ? ease((0.78 - bandHeight) / 0.44) : 0
+    const rim = q.phones > 0 && !q.neck ? ease((0.78 - bandHeight) / 0.44) : 0
     fade('phoneRim', rim)
-    if (rim > 0) {
+    if (rim > 0 || behind > 0) {
+      move('rearBand', anchor + shift(0, bandY) + scale(spread, 1, 160, 122, 10000))
       const top = num(122 - 108 * bandHeight)
       const side = num(122 - 82 * bandHeight)
       attr('phoneCurve', 'd', `M58 122C58 ${side} 97 ${top} 160 ${top}S262 ${side} 262 122`)
       move('phoneRim', scale(spread, 1, 160, 122, 10000))
     }
-    move('phoneR', shift(-extension, right.nudge))
-    move('phoneL', shift(extension, left.nudge))
+    move('phoneR', shift(-extension, right.nudge) + (cupAngle ? rotate(cupAngle, 58, 122) : ''))
+    move('phoneL', shift(extension, left.nudge) + (cupAngle ? rotate(-cupAngle, 262, 122) : ''))
     drawArm('R', right)
     drawArm('L', left)
     fade('support', support > 0 ? 1 : 0)

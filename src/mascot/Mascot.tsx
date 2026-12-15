@@ -153,7 +153,8 @@ export function Mascot() {
       const eyesBusy =
         result.reaction === 'track' ||
         result.reaction === 'pat' ||
-        (result.phones > 0 && result.phones < 1)
+        (result.phones > 0 && result.phones < 1) ||
+        !!(result.neck && result.stow)
       if (!style.followEyes) gaze.reset()
       draw(
         tracking && style.followEyes
@@ -175,6 +176,7 @@ export function Mascot() {
           result.mode === 'clicked' ||
           result.mode === 'waking' ||
           result.phones > 0 ||
+          (result.neck && result.stow) ||
           gaze.settling)
       ) {
         schedule()
@@ -182,6 +184,7 @@ export function Mascot() {
         const next = Math.min(
           animator.reactionEnd > now ? animator.reactionEnd : Infinity,
           animator.removalTime > now ? animator.removalTime : Infinity,
+          animator.stowTime > now ? animator.stowTime : Infinity,
           player.loading ? Infinity : animator.sleepAt,
         )
         if (Number.isFinite(next)) timer = window.setTimeout(refresh, Math.max(1, next - now + 1))
