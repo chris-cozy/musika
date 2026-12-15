@@ -31,7 +31,10 @@ npm install --no-save --package-lock=false playwright-core
 npm run tauri -- build --no-bundle --config scripts/qa-config.json
 node scripts/playlist-smoke.cjs
 node scripts/playlist-smoke.cjs --drag
+node scripts/playlist-smoke.cjs --companion
 ```
+
+The `--companion` run needs a Windows audio output device. It streams silent PCM, exercises transport with the main window hidden, delays a cover and a stream, checks keyboard and reduced-motion behavior, restores a paused queue and waits one minute for sleep before resuming. It saves the two companion screenshots in `output/companion`.
 
 Build again without the QA configuration to produce the release installer.
 
@@ -70,7 +73,7 @@ For Developer ID builds, configure repository secrets `APPLE_CERTIFICATE` (base6
 - Rust owns the Navidrome session. API keys and salted Subsonic password tokens are mutually exclusive. Authenticated requests stay in the Rust client, which rejects redirects. Use the final server URL. [Navidrome API behavior](https://www.navidrome.org/docs/developers/subsonic-api/)
 - The queue runs on its own worker. UI actions, tray commands and Souvlaki media events enter the same mailbox. Generation numbers prevent a stale download from taking over after a track change.
 - Stream Download buffers the active response in temporary storage. Rodio and Symphonia handle decoding and output. Direct playback requests the original format. Unsupported files use server conversion, typically MP3. Seeking uses byte ranges for originals and whole-second offsets for conversions. Navidrome needs working transcoding for those files.
-- One bounded native FFT pipeline supplies 52 bands to the main window and only the lowest 10 to the companion. The companion webview is created on demand. It receives elapsed silence from the native monotonic clock, playback flags and animation settings without signing in again or loading a second queue. The motion controller smooths low-band energy and discards stale readings after 300 ms. Each window subscribes independently.
+- One bounded native FFT pipeline supplies 52 bands to the main window and only the lowest 10 to the companion. The companion webview is created on demand. The worker sends `mika-playback` with playback flags, elapsed silence and the current track’s ID, title, artist and cover ID. The companion uses `artwork` for the thumbnail and `control` for previous, toggle and next. A `mika-session` event clears the card and artwork cache on account changes. The motion controller smooths low-band energy and discards stale readings after 300 ms. Each window subscribes independently.
 - Queue metadata, position, volume and up to 100 recently played tracks are saved in the app's local data folder under `app.musika.desktop`. Each server and username or API key has a separate queue. Reconnecting restores it paused. Signing out preserves this local history. Clear history and queue before signing out to remove those entries.
 - Appearance preferences and wallpaper live in WebView storage. Covers use a bounded in-memory cache. Album and song lists use server paging and virtualized rendering. Selecting a track queues the tracks loaded in that view. Album and playlist detail views provide the complete list.
 - The main window sends typed playlist operations through `mutate_playlist`. Rust checks the latest server order, revision and editability before submitting form-encoded requests. Reordering uses a complete permutation of entry indices. Removals use zero-based server positions. A single write can contain up to 50,000 song IDs, subject to the server or proxy request limit.

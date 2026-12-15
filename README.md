@@ -63,11 +63,15 @@ The screenshots use fictional library data. Select an image for a closer look.
 
 Mika is Musika's optional, silent companion. She puts on her headphones when playback starts, moves with the bass and eventually dozes off when the music stops. Click her to wake her up.
 
-Turn on **Settings → Mika → Desktop companion** to give her a small, draggable window of her own. Her sidebar portrait, cursor tracking, motion intensity and sleep timer are independently configurable. She respects reduced motion.
+Turn on **Settings → Mika → Desktop companion** to keep the current song on your desktop. Drag Mika or the song card to move her. Hover or press **Tab** in her window to skip tracks, pause or resume, reopen Musika or hide the companion. Playback controls work even when Musika is tucked away in the tray or menu bar.
 
 [Customize Mika](docs/configuration.md#mika) · [Explore the artwork](ARTWORK.md)
 
 <br clear="right">
+
+| Current song | Controls on hover or keyboard focus |
+| :---: | :---: |
+| ![Mika with the artwork, title and artist of Low Tide](docs/images/companion.png) | ![Mika with Open Musika, Previous, Pause, Next and Hide Mika buttons](docs/images/companion-hover.png) |
 
 ## Development
 
