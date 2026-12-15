@@ -21,7 +21,9 @@ If no output is available, Musika waits up to eight seconds for one to reconnect
 
 Press **Ctrl+K** on Windows or **Command+K** on macOS. Search uses only your Navidrome library by default. To include the public catalog, turn on **Settings → Search → Include MusicBrainz results** for your account.
 
-After you type at least two characters and pause, Musika sends the search terms to MusicBrainz. Browsing artists and editions sends the corresponding MusicBrainz IDs. Musika keeps Navidrome credentials and ownership checks separate from these requests. The [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API) is free for noncommercial use and requires no key. Results arrive in stages because Musika limits requests to one per second. You can still search Navidrome while MusicBrainz is unavailable.
+After you type at least two characters and pause, Musika sends the search terms to MusicBrainz. Browsing artists and editions sends the corresponding MusicBrainz IDs. Musika keeps Navidrome credentials and ownership checks separate from these requests. The [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API) is free for noncommercial use and requires no key. Results arrive in stages because Musika limits requests to one per second.
+
+If MusicBrainz reports that its servers are temporarily unavailable (503) or that it is limiting requests (429), a notice appears above the results. You can still search Navidrome. Select **Retry** to reload only the MusicBrainz sections that failed. Musika waits for the service’s retry delay before sending the next request.
 
 - **Find music.** Enter a title, an artist or both. Songs, albums and artists appear in groups with your library first. A cloud means the item is missing. A question mark means Musika could not verify a match. Only library items have playback, queue, favorite and playlist controls.
 - **Save a song.** Select its bookmark. Select the title to see metadata. A checked bookmark indicates a saved wish.

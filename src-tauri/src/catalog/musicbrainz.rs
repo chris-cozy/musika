@@ -2,7 +2,7 @@ use super::{
     artwork::{Archive, ReleaseArt},
     mbid, Entry, Kind, Result, Track,
 };
-use reqwest::{Client, Url};
+use reqwest::{Client, StatusCode, Url};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Duration;
@@ -13,6 +13,18 @@ use tokio::{
 
 const BAD: &str = "MusicBrainz returned incomplete metadata.";
 const LIMIT: usize = 6;
+
+fn retry_message(status: StatusCode) -> Option<&'static str> {
+    match status {
+        StatusCode::SERVICE_UNAVAILABLE => {
+            Some("MusicBrainz servers are temporarily unavailable (503). Please try again shortly.")
+        }
+        StatusCode::TOO_MANY_REQUESTS => {
+            Some("MusicBrainz is limiting requests (429). Please try again shortly.")
+        }
+        _ => None,
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -86,7 +98,7 @@ impl Service {
             .send()
             .await
             .map_err(|_| "Could not reach MusicBrainz.")?;
-        if matches!(response.status().as_u16(), 429 | 503) {
+        if let Some(message) = retry_message(response.status()) {
             let delay = response
                 .headers()
                 .get(reqwest::header::RETRY_AFTER)
@@ -95,7 +107,7 @@ impl Service {
                 .unwrap_or(5)
                 .clamp(5, 300);
             *next = Instant::now() + Duration::from_secs(delay);
-            return Err("MusicBrainz is busy. Please retry shortly.".into());
+            return Err(message.into());
         }
         drop(next);
         if !response.status().is_success() {
@@ -373,6 +385,16 @@ mod tests {
     use serde_json::json;
 
     const ID: &str = "00000000-0000-4000-8000-000000000001";
+
+    #[test]
+    fn distinguishes_unavailable_servers_from_rate_limits() {
+        let unavailable = retry_message(StatusCode::SERVICE_UNAVAILABLE).unwrap();
+        assert!(unavailable.contains("MusicBrainz servers") && unavailable.contains("503"));
+        let limited = retry_message(StatusCode::TOO_MANY_REQUESTS).unwrap();
+        assert!(limited.contains("limiting requests") && limited.contains("429"));
+        assert!(retry_message(StatusCode::BAD_REQUEST).is_none());
+        assert!(retry_message(StatusCode::OK).is_none());
+    }
     #[test]
     fn searches_span_artist_and_title_without_user_lucene_operators() {
         let query = expression(Kind::Song, "Nóri * : (Foam)").unwrap();

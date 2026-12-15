@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Bookmark, Cloud, Globe2, RotateCw, Search, SearchX } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bookmark,
+  Cloud,
+  Globe2,
+  RotateCw,
+  Search,
+  SearchX,
+  TriangleAlert,
+} from 'lucide-react'
 import { back, get, notify, set, useApp } from './store'
 import { Icon, Loader } from './widgets'
 import { Collection } from './Library'
@@ -67,8 +76,8 @@ function ResultsGroup({
       />
     )
   }
-  if (!rows.length && !external.length && !group?.busy && !group?.error && group?.next == null)
-    return null
+  const next = group?.busy || group?.error ? null : group?.next
+  if (!rows.length && !external.length && !group?.busy && next == null) return null
   return (
     <section className="result-group" aria-label={titles[kind]}>
       <h2>
@@ -100,15 +109,10 @@ function ResultsGroup({
         </button>
       )}
       {external.map((e) => render(e))}
-      {group?.error ? (
-        <Retry message={group.error} retry={() => more(group.next ?? 0)} />
-      ) : (
-        group?.next != null &&
-        !group.busy && (
-          <button className="catalog-more text-link" onClick={() => more(group.next!)}>
-            More from MusicBrainz
-          </button>
-        )
+      {next != null && (
+        <button className="catalog-more text-link" onClick={() => more(next)}>
+          More from MusicBrainz
+        </button>
       )}
     </section>
   )
@@ -190,6 +194,11 @@ export function SearchResults({ view }: { view: View }) {
   }, [])
   const empty = !local.length && !types.some((k) => groups[k]?.rows.length)
   const pending = busy || (discovery && types.some((k) => !groups[k] || groups[k]?.busy))
+  // One service outage can affect all three sections. Keep successful pages intact.
+  const failed = types.filter((kind) => groups[kind]?.error)
+  function retryCatalog() {
+    for (const kind of failed) void catalog(kind, groups[kind]?.next ?? 0)
+  }
   return (
     <main className="panel library discovery">
       <div className="library-head">
@@ -204,6 +213,16 @@ export function SearchResults({ view }: { view: View }) {
           </span>
         )}
       </div>
+      {failed.length > 0 && (
+        <div className="catalog-notice" role="status">
+          <TriangleAlert size={18} aria-hidden="true" />
+          <span>{[...new Set(failed.map((kind) => groups[kind]?.error))].join(' ')}</span>
+          <button className="text-link" aria-label="Retry MusicBrainz" onClick={retryCatalog}>
+            <RotateCw size={14} aria-hidden="true" />
+            Retry
+          </button>
+        </div>
+      )}
       <div className="scroll-list result-scroll">
         {discovery && (
           <div className="catalog-legend">
@@ -229,18 +248,15 @@ export function SearchResults({ view }: { view: View }) {
             Load next library page
           </button>
         )}
-        {empty && (
+        {empty && (pending || (!error && !failed.length)) && (
           <div className="empty">
             {pending ? (
               <Loader />
             ) : (
-              !error &&
-              !types.some((k) => groups[k]?.error) && (
-                <>
-                  <SearchX />
-                  No matches found
-                </>
-              )
+              <>
+                <SearchX />
+                No matches found
+              </>
             )}
           </div>
         )}

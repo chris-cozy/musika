@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Search MusicBrainz alongside Navidrome by enabling **Include MusicBrainz results** in Settings. A cloud marks music missing from your library.
+- Search shows a single notice when MusicBrainz reports a temporary outage (503) or limits requests (429). **Retry** reloads only the affected sections.
 - Save songs and album editions to a private, per-account wishlist. Expand albums to see missing tracks. Opening or refreshing the wishlist removes confirmed matches automatically.
 - See cover art for missing songs and albums in search and the wishlist. Musika caches covers locally and keeps the familiar icons when artwork is unavailable.
 - Fixed search paging that could skip results when Navidrome returned several types of matches together.

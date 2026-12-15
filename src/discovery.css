@@ -41,6 +41,23 @@
 .catalog-legend {
   padding: 0 8px 8px;
 }
+.catalog-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border: 1px solid #f9e2af45;
+  border-radius: 9px;
+  background: #f9e2af0d;
+  color: #f9e2af;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.catalog-notice button {
+  padding: 5px;
+}
 .catalog-error,
 .catalog-loading {
   margin: 8px 12px;

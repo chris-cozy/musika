@@ -46,7 +46,7 @@ Musika opens with a silent demo library so you can explore without signing in. T
 ## Listen and organize
 
 - **Library** · Search albums, artists and tracks, sync favorites, and switch between covers and compact rows.
-- **[Search and wishlist](docs/configuration.md#search-and-wishlist)** · Turn on MusicBrainz in Settings to find music outside your library. Bookmark missing songs and album editions, then see which tracks you still need. Musika caches covers locally so you can recognize saved entries offline. No MusicBrainz API key is required.
+- **[Search and wishlist](docs/configuration.md#search-and-wishlist)** · Turn on MusicBrainz in Settings to find music outside your library without an API key. If MusicBrainz is unavailable, you can still search Navidrome and retry the missing results. Bookmark songs and album editions to see which tracks you still need. Musika caches covers locally for offline viewing.
 - **Now Playing** · Follow synchronized lyrics supplied by your server. Click a timed line to seek, or browse the queue when lyrics are unavailable.
 - **Playlists** · Drag albums or selected tracks onto a playlist, reorder entries, or save the current queue in its displayed order.
 - **Playback** · Stream the original audio with server transcoding as a fallback. Switch your system audio output during playback. Use media keys, shuffle and repeat. Musika restores the last queue paused.

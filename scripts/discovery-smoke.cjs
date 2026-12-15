@@ -46,9 +46,9 @@ exports.artwork = (req, res, url, covers) => {
   res.writeHead(307, { Location: '/image/' + (mbid === id(2) ? 4 : mbid === id(3) ? 6 : 2) })
   res.end()
 }
+const unavailable = new Set(['release-group', 'artist'])
 let owned = 1,
-  offline = false,
-  busy = true
+  offline = false
 exports.catalog = (req, res, url) => {
   assert.match(req.headers['user-agent'], /^Musika\/.*github.com/)
   for (const k of ['apiKey', 't', 's', 'u', 'c', 'v', 'f'])
@@ -62,8 +62,13 @@ exports.catalog = (req, res, url) => {
     res.end(JSON.stringify(body))
   }
   const entity = url.pathname.slice('/ws/2/'.length)
-  if (entity === 'artist' && busy) {
-    busy = false
+  if (url.searchParams.get('query')?.includes('outage*')) {
+    if (entity === 'artist') return send({ artists: [], count: 0 })
+    if (entity === 'release-group') return send({ 'release-groups': [], count: 0 })
+    res.statusCode = 503
+    return res.end()
+  }
+  if (unavailable.delete(entity)) {
     res.statusCode = 503
     return res.end()
   }
@@ -159,7 +164,9 @@ exports.run = async ({ page, btn, login, password, key }) => {
       await page.setViewportSize({ width, height })
       await sleep(180)
       const overflow = await page
-        .locator('.library-head,.wish-tools,.catalog-row,.edition-tracks,.result-scroll')
+        .locator(
+          '.library-head,.catalog-notice,.wish-tools,.catalog-row,.edition-tracks,.result-scroll',
+        )
         .evaluateAll((nodes) =>
           nodes
             .filter((node) => node.scrollWidth > node.clientWidth + 1)
@@ -195,13 +202,27 @@ exports.run = async ({ page, btn, login, password, key }) => {
   await setting.click()
   await page.getByRole('checkbox', { name: 'Include MusicBrainz results', checked: true }).waitFor()
   await btn('Close dialog').click()
-  await main.getByText(/MusicBrainz is busy/).waitFor()
+  const outage = main.getByRole('status').filter({ hasText: 'MusicBrainz servers' })
+  await outage.waitFor()
+  await main.locator('.result-group h2 .spin').first().waitFor({ state: 'hidden', timeout: 16000 })
+  assert.equal(unavailable.size, 0)
+  assert.equal(await outage.count(), 1)
+  assert.equal((await outage.innerText()).split('(503)').length - 1, 1)
+  assert.equal(await main.getByText('No matches found').count(), 0)
   await main.getByText('Low Tide').waitFor()
-  await btn('Retry').click()
+  await btn('Add Moonlit Pier to wishlist').waitFor()
+  const retry = btn('Retry MusicBrainz')
+  await retry.focus()
+  await layout('musicbrainz-unavailable')
+  assert.ok(await retry.evaluate((button) => button === document.activeElement))
+  await page.keyboard.press('Enter')
   await btn('Add Moonlit Pier to wishlist').waitFor({ timeout: 15000 })
   await main
     .getByRole('button', { name: 'Browse artist for Pale Coast' })
     .waitFor({ timeout: 15000 })
+  await btn('Choose edition for Coastal Skies').waitFor()
+  assert.equal(await outage.count(), 0)
+  assert.equal(calls.length, 5, 'Only failed MusicBrainz sections should be retried')
   await sleep(250)
   assert.equal(await main.getByText('Low Tide', { exact: true }).count(), 1)
   const thumb = (label) => btn(label).locator('.art img')
@@ -269,6 +290,13 @@ exports.run = async ({ page, btn, login, password, key }) => {
   await sleep(4700)
   await layout('wishlist')
   assert.equal(artCalls.length, downloaded)
+  // An empty Navidrome search and a failed catalog request aren't a confirmed miss.
+  await input.fill('Outage')
+  await outage.waitFor()
+  await main.locator('.result-group h2 .spin').first().waitFor({ state: 'hidden', timeout: 16000 })
+  assert.equal(await main.getByText('No matches found').count(), 0)
+  assert.equal(await main.locator('.result-group').count(), 0)
+  assert.ok(await retry.isVisible())
   await logout()
   password()
   await login()
@@ -307,7 +335,7 @@ exports.run = async ({ page, btn, login, password, key }) => {
   owned = 3
   await btn('Check library again').click()
   await page.getByText('Your wishlist is empty').waitFor()
-  assert.equal(calls.length, 8)
+  assert.equal(calls.length, 12)
   await btn('Settings').click()
   await page.getByText('Keep playing in the tray on close').click()
   await btn('Sign out').click()
