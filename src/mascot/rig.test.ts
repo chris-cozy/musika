@@ -110,22 +110,25 @@ it('keeps rigid cups aligned with the flexing band through the entire lift', () 
   }
 })
 
-it('responds to bass on the shared waveform badge while keeping reduced motion still', () => {
+it('keeps the seated cushions fixed to the head through a nod, a tilt and a still pose', () => {
   const { draw, read } = fixture()
-  const scene = { mode: 'listening', variant: 3, start: 0, end: 5000 } as const
-  function render(beat: number, still = false) {
-    draw({
-      ...pose(scene, 1750, 1, beat, 0, still),
-      mode: scene.mode,
-      variant: scene.variant,
-      phones: 1,
-    })
-    return read('phoneSignal', 'transform')
+  const scene = { mode: 'listening', variant: 1, start: 0, end: 5000 } as const
+  const headPoses = new Set<string>()
+  for (const still of [false, true]) {
+    for (const t of [800, 1450, 2100]) {
+      draw({
+        ...pose(scene, t, 1, 0.8, 0, still),
+        mode: scene.mode,
+        variant: scene.variant,
+        phones: 1,
+      })
+      headPoses.add(read('head', 'transform'))
+      for (const part of ['phones', 'phoneR', 'phoneL']) {
+        expect(read(part, 'transform')).toBe('translate(0 0)')
+      }
+    }
   }
-  const rest = render(0)
-  expect(render(0.5)).not.toBe(rest)
-  expect(render(1)).toContain('scale(1 1.24)')
-  expect(render(1, true)).toBe(rest)
+  expect(headPoses.size).toBeGreaterThan(1)
 })
 
 it('shares the elbow anchor from the shoulder through the forearm and joins both wrist edges', () => {

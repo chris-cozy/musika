@@ -336,13 +336,11 @@ export function rig(root: HTMLElement) {
     move('rightLock', rotate(-tilt * 0.18 + q.hair * 0.72 - q.bounce * 0.22, 234, 84))
     fade('phones', ease(q.phones * 2.7))
     move('phones', shift(0, bandY))
-    // Flex the arch at the two hinges. Each cup moves with its hand without
-    // stretching the circular details as the headphones clear her hair.
+    // Only the arch flexes. Translate the cups with the hands so both
+    // cushions stay parallel to the temples as they settle over the ears.
     move('phoneBand', scale(spread, 1 + bandY / 130, 160, 122, 10000))
     move('phoneR', shift(-extension, 0))
     move('phoneL', shift(extension, 0))
-    // One shared badge in <defs>. Bounce is already smoothed and zero for still poses.
-    move('phoneSignal', scale(1, 1 + 0.24 * ease(q.bounce / 5), 51.5, 155))
     drawArm('R', right)
     drawArm('L', left)
     fade('support', support > 0 ? 1 : 0)
