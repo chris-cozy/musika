@@ -1,6 +1,7 @@
 use crate::{
     api::{Result, Session},
     audio::{self, Prepared, Spectrum},
+    mika::Companion,
     publish_media,
     queue::{Action, Effect, Queue},
 };
@@ -120,28 +121,17 @@ impl Engine {
         }
     }
     fn publish(&self) {
-        let playing = self.q.playing && self.q.error.is_none();
-        let quiet_ms = self
-            .app
-            .state::<crate::mika::Companion>()
-            .quiet_ms(playing, self.q.loading);
+        let companion = self.app.state::<Companion>().playback(&self.q);
         let _ = self.app.emit_to(
             "main",
             "playback",
             json!({
                 "queue": self.q, "playing": self.q.playing, "loading": self.q.loading,
-                "format": self.q.format, "error": self.q.error, "quietMs": quiet_ms
+                "format": self.q.format, "error": self.q.error, "quietMs": companion.quiet_ms
             }),
         );
-        // The floating portrait needs neither the queue nor the user's library.
-        let _ = self.app.emit_to(
-            "mika",
-            "mika-playback",
-            json!({
-                "playing": playing, "quietMs": quiet_ms,
-                "loading": self.q.loading,
-            }),
-        );
+        // Keep queue history, account data and unrelated tracks out of the second WebView.
+        let _ = self.app.emit_to("mika", "mika-playback", companion);
         publish_media(&self.app, &self.q);
     }
     fn tick(&mut self) {
@@ -178,6 +168,8 @@ impl Engine {
                 Ok(Message::Session(s)) => {
                     self.save();
                     self.drop_audio();
+                    // Invalidate artwork even if two accounts share cover IDs.
+                    let _ = self.app.emit_to("mika", "mika-session", ());
                     self.session = s;
                     self.q = self
                         .session

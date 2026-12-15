@@ -49,7 +49,12 @@ impl Backend {
     }
 }
 #[tauri::command]
-fn control(state: State<'_, Backend>, action: Action) -> Result<()> {
+fn control(window: tauri::WebviewWindow, state: State<'_, Backend>, action: Action) -> Result<()> {
+    if window.label() == "mika"
+        && !matches!(action, Action::Previous | Action::Toggle | Action::Next)
+    {
+        return Err("Unsupported companion control.".into());
+    }
     state.current()?;
     state.send(Message::Action(action))
 }

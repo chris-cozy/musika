@@ -13,6 +13,7 @@ import {
   playlists,
   type Login,
   type Snapshot,
+  type CompanionPlayback,
   type View,
   type Command,
   type Item,
@@ -62,6 +63,7 @@ type State = {
   account: number
   listRevision: number
   player: Snapshot
+  companionTrack: CompanionPlayback['currentTrack']
   style: Prefs
   view: View
   trail: View[]
@@ -84,6 +86,7 @@ export const useApp = create<State>(() => ({
   booting: desktop,
   modal: '',
   player: companionWindow ? empty : preview,
+  companionTrack: null,
   style: companionWindow && desktop ? defaults : preferences(),
   view: home,
   trail: [],
@@ -148,7 +151,9 @@ export function search(query: string) {
 }
 export function control(a: Command) {
   const s = get()
-  if (!s.server) {
+  // The companion shares Rust's session. It never receives the server URL.
+  if (companionWindow && (!desktop || !s.companionTrack)) return
+  if (!companionWindow && !s.server) {
     if (['replace', 'toggle', 'playPlaylist'].includes(a.type)) {
       set({ modal: 'login' })
       return
@@ -355,17 +360,22 @@ export async function initialize() {
         set({ style: { ...defaults, ...payload }, booting: false })
         updateVisibility()
       })
-      await listen<Pick<Snapshot, 'playing' | 'loading'> & { quietMs: number }>(
-        'mika-playback',
-        ({ payload }) => {
-          if (!payload.playing || payload.loading) {
-            spectrum = []
-            spectrumAt = -Infinity
-          }
-          const { quietMs, ...playback } = payload
-          set({ player: { ...empty, ...playback }, mikaQuietSince: quietStart(quietMs) })
-        },
-      )
+      await listen('mika-session', () => {
+        artCache.clear()
+        set((s) => ({ account: s.account + 1, companionTrack: null, player: empty }))
+      })
+      await listen<CompanionPlayback>('mika-playback', ({ payload }) => {
+        const { currentTrack, quietMs, playing, loading } = payload
+        if (!playing || loading || currentTrack?.id !== get().companionTrack?.id) {
+          spectrum = []
+          spectrumAt = -Infinity
+        }
+        set({
+          companionTrack: currentTrack,
+          player: { ...empty, playing, loading },
+          mikaQuietSince: quietStart(quietMs),
+        })
+      })
       await invoke('subscribe', { channel: ch })
       await invoke('mika_ready')
       return
@@ -425,7 +435,7 @@ export function cover(id: string, size: number) {
     artCache.delete(key)
   } else {
     request = invoke<string>('artwork', { id, size }).catch(() => {
-      artCache.delete(key)
+      if (artCache.get(key) === request) artCache.delete(key)
       return ''
     })
   }

@@ -57,6 +57,10 @@ export type Snapshot = {
   format: string
   error?: string
 }
+export type CompanionPlayback = Pick<Snapshot, 'playing' | 'loading'> & {
+  quietMs: number
+  currentTrack: Pick<Song, 'id' | 'title' | 'artist' | 'coverArt'> | null
+}
 export type Command =
   | { type: 'replace'; songs: Song[]; index: number }
   | { type: 'playPlaylist'; songs: Song[]; shuffle: boolean }

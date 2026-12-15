@@ -1,6 +1,6 @@
 //! The floating portrait is a view of the same player. Only the main window
 //! writes settings and decides whether the companion should be visible.
-use crate::{api::Result, Backend};
+use crate::{api::Result, queue::Queue, Backend};
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -15,8 +15,28 @@ use tauri::{
     WebviewWindowBuilder, Window, WindowEvent,
 };
 
-const WIDTH: f64 = 224.;
-const HEIGHT: f64 = 266.;
+const WIDTH: f64 = 248.;
+const HEIGHT: f64 = 296.;
+// The portrait stays 214 × 242 at the top of the window as the card expands.
+const EYE_Y: f64 = 105.;
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanionPlayback<'a> {
+    playing: bool,
+    loading: bool,
+    pub quiet_ms: u64,
+    current_track: Option<CurrentTrack<'a>>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CurrentTrack<'a> {
+    id: &'a str,
+    title: &'a str,
+    artist: &'a str,
+    cover_art: &'a str,
+}
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -80,11 +100,24 @@ impl Companion {
             file,
         }
     }
-    pub fn quiet_ms(&self, playing: bool, loading: bool) -> u64 {
-        self.quiet
+    pub fn playback<'a>(&self, queue: &'a Queue) -> CompanionPlayback<'a> {
+        let playing = queue.playing && queue.error.is_none();
+        let quiet_ms = self
+            .quiet
             .lock()
             .unwrap()
-            .playback(Instant::now(), playing, loading)
+            .playback(Instant::now(), playing, queue.loading);
+        CompanionPlayback {
+            playing,
+            quiet_ms,
+            loading: queue.loading,
+            current_track: queue.current().map(|song| CurrentTrack {
+                id: &song.id,
+                title: &song.title,
+                artist: &song.artist,
+                cover_art: &song.cover_art,
+            }),
+        }
     }
     pub fn save(&self) {
         if let Some(p) = *self.position.lock().unwrap() {
@@ -234,7 +267,7 @@ pub fn open_musika(app: AppHandle) {
 fn local_point(x: f64, y: f64, origin: [i32; 2], scale: f64) -> Option<[f64; 2]> {
     let x = (x - origin[0] as f64) / scale;
     let y = (y - origin[1] as f64) / scale;
-    ((x - WIDTH / 2.).hypot(y - HEIGHT * 0.4) < 286.).then_some([x, y])
+    ((x - WIDTH / 2.).hypot(y - EYE_Y) < 286.).then_some([x, y])
 }
 #[tauri::command]
 pub fn nearby_cursor(window: WebviewWindow) -> Option<[f64; 2]> {
@@ -264,12 +297,59 @@ mod tests {
         assert_eq!(clock.playback(at(405), false, false), 5_000);
     }
     #[test]
+    fn publishes_only_the_current_track_and_preserves_it_when_paused() {
+        use crate::queue::Song;
+        let companion = Companion::new(Path::new("."));
+        let mut q = Queue::default();
+        let sample = |q: &Queue| serde_json::to_value(companion.playback(q)).unwrap();
+        assert!(sample(&q)["currentTrack"].is_null());
+        let mut song = Song {
+            id: "2".into(),
+            title: "Low Tide".into(),
+            artist: "Pale Coast".into(),
+            cover_art: "cover".into(),
+            ..Default::default()
+        };
+        q.songs.push(song.clone());
+        q.history.push(song.clone());
+        song.id = "3".into();
+        q.songs.push(song);
+        q.index = 1;
+        let track = serde_json::json!({
+            "id":"3", "title":"Low Tide", "artist":"Pale Coast", "coverArt":"cover"
+        });
+        let paused = sample(&q);
+        assert_eq!(paused.as_object().unwrap().len(), 4);
+        assert!(paused["quietMs"].is_number());
+        assert_eq!(paused["currentTrack"], track);
+        assert_eq!(paused["playing"], false);
+        q.playing = true;
+        q.loading = true;
+        assert_eq!(sample(&q)["loading"], true);
+        q.loading = false;
+        assert_eq!(sample(&q)["playing"], true);
+        q.error = Some("private stream details".into());
+        assert_eq!(sample(&q)["playing"], false);
+        assert_eq!(sample(&q)["currentTrack"], track);
+        q.songs.clear();
+        assert!(sample(&q)["currentTrack"].is_null());
+    }
+    #[test]
     fn fits_work_area_on_secondary_display() {
+        // A saved bottom-right position from the smaller 224 × 266 portrait.
+        assert_eq!(
+            placement(Some([1696, 774]), [0, 0], [1920, 1040], 1.),
+            [1672, 744]
+        );
+        assert_eq!(
+            placement(Some([0, 0]), [-3840, 0], [3840, 2160], 2.),
+            [-496, 0]
+        );
         assert_eq!(
             placement(Some([-14, 994]), [-1920, -40], [1920, 1040], 1.5),
-            [-336, 601]
+            [-372, 556]
         );
-        assert_eq!(placement(None, [0, 0], [1920, 1040], 1.), [1672, 762]);
+        assert_eq!(placement(None, [0, 0], [1920, 1040], 1.), [1648, 732]);
         assert_eq!(
             placement(Some([-1000, 150]), [-1920, 0], [1920, 1080], 2.),
             [-1000, 150]
