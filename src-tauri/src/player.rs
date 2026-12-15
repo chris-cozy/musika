@@ -138,13 +138,16 @@ impl Engine {
         }
     }
     fn publish(&self) {
-        let companion = self.app.state::<Companion>().playback(&self.q);
+        let companion = self
+            .app
+            .state::<Companion>()
+            .playback(&self.q, self.generation);
         let _ = self.app.emit_to(
             "main",
             "playback",
             json!({
                 "queue": self.q, "playing": self.q.playing, "loading": self.q.loading,
-                "format": self.q.format, "error": self.q.error, "quietMs": companion.quiet_ms
+                "format": self.q.format, "error": self.q.error, "quietMs": companion.quiet_ms,"behavior":companion.behavior
             }),
         );
         // Keep queue history, account data and unrelated tracks out of the second WebView.
@@ -196,6 +199,7 @@ impl Engine {
                     self.drop_audio();
                     // Invalidate artwork even if two accounts share cover IDs.
                     let _ = self.app.emit_to("mika", "mika-session", ());
+                    self.app.state::<Companion>().reset();
                     self.session = s;
                     self.q = self
                         .session
@@ -212,6 +216,9 @@ impl Engine {
                 }
                 Ok(Message::Favorite(id, on, profile)) => {
                     if self.session.as_ref().is_some_and(|s| s.profile == profile) {
+                        if on && self.q.current().is_some_and(|s| s.id == id && !s.starred) {
+                            self.app.state::<Companion>().favorite();
+                        }
                         self.q.star(&id, on)
                     }
                 }

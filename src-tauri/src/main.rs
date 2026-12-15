@@ -183,6 +183,7 @@ fn main() {
             mika::configure_mika,
             mika::mika_ready,
             mika::touch_mika,
+            mika::mika_state,
             mika::nearby_cursor,
             mika::open_musika,
             preferences

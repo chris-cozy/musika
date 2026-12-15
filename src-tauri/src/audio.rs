@@ -221,13 +221,13 @@ impl Spectrum {
                 let analyze = [&main, &mika]
                     .iter()
                     .any(|l| l.enabled.load(Ordering::Relaxed) && l.motion.load(Ordering::Relaxed));
-                if stream != Some(generation)
-                    || last.elapsed() > Duration::from_millis(350)
-                    || !analyze
+                if stream.is_some()
+                    && (stream != Some(generation)
+                        || last.elapsed() > Duration::from_millis(350)
+                        || !analyze)
                 {
-                    if stream.take().is_some() {
-                        tracker = Tracker::default();
-                    }
+                    tracker = Tracker::default();
+                    stream = None;
                 }
                 if !publish && !analyze {
                     continue;
@@ -325,6 +325,41 @@ mod tests {
             .iter()
             .all(|x| *x > 0.));
     }
+    #[test]
+    fn impulse_frames_reach_the_motion_channel_without_changing_spectrum_width() {
+        for rate in [44100, 48000, 96000] {
+            let fft = FftPlanner::new().plan_fft_forward(N);
+            let mut work = vec![Complex::default(); N];
+            let mut tracker = Tracker::default();
+            let mut last = RhythmFrame::default();
+            let mut next = 0.;
+            let mut ms = 0.;
+            while ms < 7000. {
+                let mut samples = [0.; N];
+                if ms >= next {
+                    samples[N / 2] = 1.;
+                    next += 500.;
+                }
+                let bands = bins(&*fft, (samples, rate), &mut work);
+                assert_eq!(bands.len(), 52);
+                last = tracker.update(ms, &bands);
+                ms += N as f32 * 1000. / rate as f32;
+            }
+            let payload = serde_json::to_value(SpectrumFrame {
+                bins: vec![0.; 10],
+                generation: 7,
+                rhythm: Some(last),
+            })
+            .unwrap();
+            assert_eq!(payload["bins"].as_array().unwrap().len(), 10);
+            assert!(
+                payload["rhythm"]["confidence"].as_f64().unwrap() > 0.7,
+                "{payload}"
+            );
+            assert!((payload["rhythm"]["periodMs"].as_f64().unwrap() - 500.).abs() < 25.);
+        }
+    }
+
     #[test]
     fn fallback_offset() {
         let s = session("https://test.invalid", true);

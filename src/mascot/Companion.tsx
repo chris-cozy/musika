@@ -51,7 +51,7 @@ function CompanionBar() {
           className="mika-label"
           title="Drag to move Mika or click to wake her"
           aria-label="Wake Mika by name"
-          onClick={interactMika}
+          onClick={() => void interactMika()}
         >
           <Moon size={15} />
           Mika
@@ -66,7 +66,7 @@ function CompanionBar() {
       <button
         type="button"
         className="mika-track"
-        onClick={interactMika}
+        onClick={() => void interactMika()}
         aria-label={`Wake Mika · ${title} — ${artist}`}
         title={`${title} — ${artist}`}
       >
@@ -142,14 +142,17 @@ export function Companion() {
         if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5) return
         origin.current = null
         moved.current = true
-        interactMika()
         ;(e.target as HTMLElement).releasePointerCapture(e.pointerId)
-        if (desktop) void getCurrentWindow().startDragging()
+        if (desktop)
+          void interactMika('drag')
+            .then(() => getCurrentWindow().startDragging())
+            .catch(() => interactMika('drop'))
       }}
       onPointerCancel={() => {
         origin.current = null
       }}
       onPointerUp={() => {
+        if (moved.current) void interactMika('drop')
         origin.current = null
       }}
       onClickCapture={(e) => {
