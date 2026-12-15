@@ -11,7 +11,18 @@ import {
   X,
   LoaderCircle,
 } from 'lucide-react'
-import { mac, get, useApp, cover, control, favorite, notify, starKey } from './store'
+import {
+  mac,
+  get,
+  useApp,
+  cover,
+  control,
+  favorite,
+  notify,
+  starKey,
+  companionWindow,
+  desktop,
+} from './store'
 import {
   dragged,
   startDrag,
@@ -55,17 +66,19 @@ export function Icon({
 export function Art({ id = '', size = 96 }: { id?: string; size?: number }) {
   const server = useApp((s) => s.server)
   const [pic, update] = useState({ id: '', url: '' })
-  const demo = !server && id.startsWith('demo-')
+  // The companion gets a cover ID from the player without the server URL.
+  const remote = !!server || (companionWindow && desktop)
+  const demo = !remote && id.startsWith('demo-')
   useEffect(() => {
     let alive = true
-    if (id && server)
+    if (id && remote)
       cover(id, size).then((url) => {
         if (alive) update({ id, url })
       })
     return () => {
       alive = false
     }
-  }, [id, size, server])
+  }, [id, size, server, remote])
   if (demo) {
     const n = Number(id.split('-')[1])
     return (
