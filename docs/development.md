@@ -40,7 +40,7 @@ node scripts/playlist-smoke.cjs --drag
 node scripts/playlist-smoke.cjs --companion
 ```
 
-The `--companion` run needs a Windows audio output device. It streams silent PCM, exercises transport with the main window hidden, delays a cover and a stream, checks keyboard and reduced-motion behavior, restores a paused queue and waits one minute for sleep before resuming. It saves the two companion screenshots in `output/companion`.
+The `--companion` run needs a Windows audio output device. It streams silent PCM, exercises transport with the main window hidden, delays a cover and a stream, checks keyboard and reduced-motion behavior, restores a paused queue and waits one minute for sleep before resuming. It also checks live outfit and headphone choices in both windows, reports animation updates per second and verifies that Mika lowers her headphones after the pause delay and raises them on resume. It saves companion screenshots in `output/companion`.
 
 Build again without the QA configuration to produce the release installer.
 

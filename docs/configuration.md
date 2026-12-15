@@ -66,6 +66,16 @@ Mika is Musika’s silent anime companion. She sits above Settings, including in
 - Both windows share the timer. Interacting with Mika resets it. Hiding either portrait does not reset it. Turning off idle animations gives her a still sleeping pose. Reduced motion or zero intensity makes waking instantaneous.
 - **Follow nearby cursor** starts on. Move the pointer near either portrait and her eyes follow until the pointer moves away. Blinks, yawns and closed-eye expressions take priority. The sidebar follows movement inside Musika. Desktop Mika can also see a small area around her window. Cursor locations are never saved or sent to Navidrome.
 
+### Mika's appearance
+
+![Mika's original top, charcoal hoodie and knit sweater with three headphone colors](images/mika-outfits.png)
+
+Open **Settings → Mika → Appearance** while at least one portrait is enabled. Changes apply to both windows immediately. Musika saves the choices on this device.
+
+- **Outfit** starts on **Original**. Choose **Charcoal hoodie** for a drawstring hood and embroidered waveform, or **Knit sweater** for a ribbed collar and cable stitching. The trim follows your accent.
+- **Headphone color** starts on **Original lilac**. **Follow accent** tracks changes to Musika's accent color. Rosewater, Pink, Peach, Green and Blue keep a fixed shell color.
+- **Reset appearance** restores the entire appearance panel, including Mika's original outfit and headphones. To change only Mika, use the individual controls.
+
 ### Personality and listening
 
 ![Mika pouting, enjoying a head pat, adjusting an earcup and reacting to a favorite](images/mika-reactions.png)
@@ -76,7 +86,8 @@ The sidebar and desktop share a clock and recent reactions. A pat on one portrai
 | --- | --- | --- |
 | Personality | Balanced | Choose Subtle for smaller gestures or Expressive for more movement. Animation intensity still controls overall movement from 0–160%. |
 | Beat synchronization | On | With **Audio-reactive movement** enabled, Mika follows a steady pulse. Turn beat sync off to keep her responsive to energy and accents alone. |
-| Remove headphones | After 8 seconds | Choose Immediately or a delay of 5, 8, 15 or 30 seconds. Resume before the delay expires to keep them on. Pausing during the lift reverses it. |
+| Headphone pause delay | After 8 seconds | Choose Immediately or a delay of 5, 8, 15 or 30 seconds. Resume before the delay expires to keep the headphones on. A pause before the cups reach her ears reverses the lift. |
+| After pause delay | Rest around neck | Mika rests the headphones on her shoulders until you resume, clear the queue or let her fall asleep. Choose **Put away** to have her set them aside after the delay. |
 | Head pats | On | Stroke back and forth across the top of her hair for about a second without pressing a button. Give her a moment between pats. This works with cursor following disabled. |
 | Click reactions | On | A click surprises her. Repeated clicks within four seconds can lead to puffed cheeks, crossed arms or a pout. A pat can cheer her up. |
 | Drag reactions | On | Desktop Mika leans against the direction of travel and bounces gently when set down. You can still move her with this turned off. |
