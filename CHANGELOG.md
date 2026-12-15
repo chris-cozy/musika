@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 · Unreleased
 
 - Search MusicBrainz alongside Navidrome by enabling **Include MusicBrainz results** in Settings. A cloud marks music missing from your library.
 - Search shows a single notice when MusicBrainz reports a temporary outage (503) or limits requests (429). **Retry** reloads only the affected sections.

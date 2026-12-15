@@ -1,6 +1,6 @@
 [package]
 name = "musika"
-version = "0.5.2"
+version = "0.6.0"
 description = "Musika desktop player for Navidrome"
 license = "GPL-3.0-only"
 repository = "https://github.com/chris-cozy/musika"
