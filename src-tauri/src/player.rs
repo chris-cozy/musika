@@ -1,3 +1,5 @@
+mod output;
+
 use crate::{
     api::{Result, Session},
     audio::{self, Prepared, Spectrum},
@@ -5,6 +7,7 @@ use crate::{
     publish_media,
     queue::{Action, Effect, Queue},
 };
+use output::{Output, Status, Track};
 use serde_json::json;
 use std::{
     path::PathBuf,
@@ -26,8 +29,8 @@ struct Engine {
     tx: Sender<Message>,
     viz: Spectrum,
     session: Option<Session>,
-    output: Option<rodio::MixerDeviceSink>,
-    player: Option<rodio::Player>,
+    output: Output,
+    track: Option<Track>,
     pending: Option<tauri::async_runtime::JoinHandle<()>>,
     generation: u64,
     offset: f64,
@@ -54,8 +57,9 @@ impl Engine {
         if let Some(task) = self.pending.take() {
             task.abort()
         }
-        if let Some(p) = self.player.take() {
-            p.stop()
+        self.output.pause();
+        if let Some(track) = self.track.take() {
+            track.player.stop()
         }
     }
     fn load(&mut self) {
@@ -77,42 +81,53 @@ impl Engine {
             let _ = tx.send(Message::Ready(id, r));
         }));
     }
-    fn start(&mut self, audio: Box<Prepared>) -> Result<()> {
-        if self.output.is_none() {
-            self.output = Some(
-                rodio::DeviceSinkBuilder::open_default_sink()
-                    .map_err(|_| "No audio output found. Connect a device and retry.")?,
-            )
-        }
-        let p = rodio::Player::connect_new(self.output.as_ref().unwrap().mixer());
-        p.set_volume(self.q.volume);
-        if !self.q.playing {
-            p.pause()
-        }
+    fn start(&mut self, audio: Box<Prepared>) {
+        let track = Track::new();
+        // Start only after we have bound the track to the current default.
+        track.player.pause();
+        track.player.append(self.viz.tap(audio.decoder));
         self.offset = audio.start;
         self.q.position = audio.start;
         self.q.format = audio.format;
-        p.append(self.viz.tap(audio.decoder));
-        self.player = Some(p);
-        if self.q.playing {
-            self.q.remember()
+        self.track = Some(track);
+        self.sync(Effect::Keep);
+    }
+
+    fn follow_output(&mut self) {
+        let Some(track) = &self.track else { return };
+        match self.output.follow(track) {
+            Status::Ready => {
+                self.q.loading = false;
+                if track.player.is_paused() {
+                    self.q.remember();
+                    track.player.play();
+                }
+            }
+            Status::Waiting => self.q.loading = true,
+            Status::Unavailable => {
+                self.q.loading = false;
+                self.q.playing = false;
+                self.q.error =
+                    Some("No audio output found. Connect a device and press play.".into());
+                track.player.pause();
+                self.output.pause();
+            }
         }
-        Ok(())
     }
     fn sync(&mut self, effect: Effect) {
         match effect {
             Effect::Reload => self.load(),
             Effect::Stop => self.drop_audio(),
             Effect::Keep => {
-                if let Some(p) = &self.player {
-                    p.set_volume(self.q.volume);
+                if let Some(track) = &self.track {
+                    track.player.set_volume(self.q.volume);
                     if self.q.playing {
-                        if p.is_paused() {
-                            self.q.remember()
-                        }
-                        p.play()
+                        self.q.error = None;
+                        self.follow_output();
                     } else {
-                        p.pause()
+                        track.player.pause();
+                        self.q.loading = false;
+                        self.output.pause();
                     }
                 } else if self.q.playing && !self.q.loading {
                     self.load()
@@ -135,10 +150,19 @@ impl Engine {
         publish_media(&self.app, &self.q);
     }
     fn tick(&mut self) {
-        if let Some(p) = &self.player {
-            if !self.q.playing {
-                return;
-            }
+        if !self.q.playing {
+            return;
+        }
+        let loading = self.q.loading;
+        self.follow_output();
+        if loading != self.q.loading || !self.q.playing {
+            self.publish();
+        }
+        if !self.q.playing || self.q.loading {
+            return;
+        }
+        if let Some(track) = &self.track {
+            let p = &track.player;
             let pos = self.offset + p.get_pos().as_secs_f64();
             if p.empty() {
                 let duration = self.q.current().map_or(0., |s| s.duration);
@@ -177,7 +201,7 @@ impl Engine {
                         .map(|s| Queue::load(&self.dir.join(format!("queue-{}.json", s.profile))))
                         .unwrap_or_default();
                     if self.session.is_none() {
-                        self.output = None;
+                        self.output = Output::default();
                     }
                 }
                 Ok(Message::Action(a)) => {
@@ -192,9 +216,12 @@ impl Engine {
                 Ok(Message::Ready(id, result)) if id == self.generation => {
                     self.pending = None;
                     self.q.loading = false;
-                    if let Err(e) = result.and_then(|r| self.start(r)) {
-                        self.q.playing = false;
-                        self.q.error = Some(e)
+                    match result {
+                        Ok(audio) => self.start(audio),
+                        Err(e) => {
+                            self.q.playing = false;
+                            self.q.error = Some(e)
+                        }
                     }
                 }
                 Ok(Message::Flush(done)) => {
@@ -239,8 +266,8 @@ pub fn launch(
             tx,
             viz,
             session: None,
-            output: None,
-            player: None,
+            output: Output::default(),
+            track: None,
             pending: None,
             generation: 0,
             offset: 0.,

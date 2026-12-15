@@ -22,6 +22,12 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 
 The Rust tests use local HTTP fixtures, silence and an isolated impulse. The UI tests exercise metadata normalization, paging, failures, search, queue behavior, lyric timing, cache invalidation, the SVG poses and sleep transitions, rapid clicks, buffering, motion preferences and bass response. The verification script also checks package versions, the app identifier and the TypeScript build. No music or server credentials are needed for tests.
 
+With two available audio outputs, run the optional native handoff check. It sends silence to each device in turn and simulates a temporary disconnect and a stream failure. The test leaves the system default unchanged.
+
+```sh
+cargo test --locked --manifest-path src-tauri/Cargo.toml player::output::tests::switch_native_outputs -- --ignored
+```
+
 ### Optional Windows playlist integration tests
 
 The native smoke tests launch an isolated WebView2 profile against a loopback mock server. They test both login methods, duplicate handling, conflicts, read-only lists, drag-and-drop, shuffled queues and a 15,000-entry playlist. The test runner checks for the QA application identifier before launch. Use a Windows desktop at least 1320 × 840 with WebView2 installed. The tests use a temporary loopback debugging port and save screenshots under `output/playlists`.
@@ -71,7 +77,7 @@ For Developer ID builds, configure repository secrets `APPLE_CERTIFICATE` (base6
 ## Implementation notes
 
 - Rust owns the Navidrome session. API keys and salted Subsonic password tokens are mutually exclusive. Authenticated requests stay in the Rust client, which rejects redirects. Use the final server URL. [Navidrome API behavior](https://www.navidrome.org/docs/developers/subsonic-api/)
-- The queue runs on its own worker. UI actions, tray commands and Souvlaki media events enter the same mailbox. Generation numbers prevent a stale download from taking over after a track change.
+- The queue runs on its own worker. During playback, `player/output.rs` checks the default device on that worker. When the mixer closes, it returns the current Rodio source so the next mixer can continue with the same decoder and FFT tap. UI actions, tray commands and Souvlaki media events enter the same mailbox. Generation numbers prevent a stale download from taking over after a track change.
 - Stream Download buffers the active response in temporary storage. Rodio and Symphonia handle decoding and output. Direct playback requests the original format. Unsupported files use server conversion, typically MP3. Seeking uses byte ranges for originals and whole-second offsets for conversions. Navidrome needs working transcoding for those files.
 - One bounded native FFT pipeline supplies 52 bands to the main window and only the lowest 10 to the companion. The companion webview is created on demand. The worker sends `mika-playback` with playback flags, elapsed silence and the current track’s ID, title, artist and cover ID. The companion uses `artwork` for the thumbnail and `control` for previous, toggle and next. A `mika-session` event clears the card and artwork cache on account changes. The motion controller smooths low-band energy and discards stale readings after 300 ms. Each window subscribes independently.
 - Queue metadata, position, volume and up to 100 recently played tracks are saved in the app's local data folder under `app.musika.desktop`. Each server and username or API key has a separate queue. Reconnecting restores it paused. Signing out preserves this local history. Clear history and queue before signing out to remove those entries.

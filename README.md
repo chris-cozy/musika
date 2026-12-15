@@ -48,7 +48,7 @@ Musika opens with a silent demo library so you can explore without signing in. T
 - **Library** · Search albums, artists and tracks, sync favorites, and switch between covers and compact rows.
 - **Now Playing** · Follow synchronized lyrics supplied by your server. Click a timed line to seek, or browse the queue when lyrics are unavailable.
 - **Playlists** · Drag albums or selected tracks onto a playlist, reorder entries, or save the current queue in its displayed order.
-- **Playback** · Stream the original audio with server transcoding as a fallback. Use media keys, shuffle and repeat. Musika restores the last queue paused.
+- **Playback** · Stream the original audio with server transcoding as a fallback. Switch your system audio output during playback. Use media keys, shuffle and repeat. Musika restores the last queue paused.
 - **Appearance** · Choose a wallpaper or solid color, set the accent and panel opacity, and adjust the audio spectrum.
 
 | Now Playing | Playlist editor | Appearance |

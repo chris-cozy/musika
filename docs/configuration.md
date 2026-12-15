@@ -13,6 +13,10 @@
 
 Select a cover to browse its tracks. Use the play overlay to play an album. Open a track’s **…** menu for **Play next**, **Add to queue** and **Add to playlist**. Open **Up next** to drag entries into a new order. Shuffle preserves the current selection. Editing the queue manually sets a new order.
 
+Musika follows the system’s default audio output, including while the main window is hidden. Switch headphones or speakers in your system sound settings. A brief gap is normal while the new output opens. If you switch while paused, playback uses the new output when you resume.
+
+If no output is available, Musika waits up to eight seconds for one to reconnect. After that, playback stays paused. Connect a device and press **Play** to continue.
+
 ## Appearance
 
 In **Settings → Appearance → Wallpaper**, choose **Image** or **Solid color**.
