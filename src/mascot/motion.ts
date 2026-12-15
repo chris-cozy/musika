@@ -3,6 +3,7 @@ export const sleepOptions = [1, 3, 5, 10, 15, 30, 60, 0]
 export const defaultSleepMinutes: number = 5
 export const wakeDuration = 4400
 const headsetDelay = 3420
+export const headsetDuration = 1400
 export type Input = {
   playing: boolean
   loading: boolean
@@ -310,6 +311,7 @@ function smoothYawn(p: number) {
   return smooth((p - 0.14) / 0.2) * smooth((0.8 - p) / 0.24)
 }
 export type Pose = ReturnType<typeof pose>
+// phones is linear progress along the reversible pickup, fitting and release.
 export type Frame = Pose & { phones: number; mode: Mode; variant: number }
 
 type Variation = Mode | 'wakingCover' | 'sleepingCover' | 'boredCover'
@@ -427,7 +429,7 @@ export class Animator {
     const target = this.wearing && !sleeping && (!waking || now >= wearAt) ? 1 : 0
     const step = wasWearing !== this.wearing ? Math.min(40, dt) : dt
     const travel = waking && target ? Math.min(step, now - wearAt) : step
-    this.phase = still ? target : clamp(this.phase + (target ? travel : -travel) / 835)
+    this.phase = still ? target : clamp(this.phase + (target ? travel : -travel) / headsetDuration)
     this.beat += (energy - this.beat) * (1 - Math.exp(-dt / (energy > this.beat ? 45 : 190)))
     const scene = calm && !reacting && !sleeping ? { ...this.scene, variant: 0 } : this.scene
     const result = pose(scene, now, Math.min(2, intensity / 100), this.beat, blink, calm)
@@ -450,6 +452,22 @@ export class Animator {
       }
     }
     this.previous = result
-    return { ...result, phones: smooth(this.phase), mode: scene.mode, variant: scene.variant }
+    const frame = { ...result, phones: this.phase, mode: scene.mode, variant: scene.variant }
+    if (this.phase > 0 && this.phase < 1) {
+      // Follow the cups with her eyes, then dip and blink as the band passes.
+      // Apply after pose smoothing so reversing mid-lift retraces the same path.
+      const hold = smooth(this.phase / 0.18) * smooth((0.92 - this.phase) / 0.31)
+      const dip = pulse(this.phase, 0.46, 0.22)
+      frame.up += 3 * hold * smooth((0.44 - this.phase) / 0.13)
+      frame.shut = Math.max(
+        frame.shut,
+        smooth((this.phase - 0.32) / 0.08) * smooth((0.54 - this.phase) / 0.09),
+      )
+      frame.x *= 1 - hold
+      frame.tilt *= 1 - 0.8 * hold
+      frame.shoulders *= 1 - hold
+      frame.y = frame.y * (1 - hold) + 6 * dip
+    }
+    return frame
   }
 }

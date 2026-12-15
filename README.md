@@ -61,7 +61,7 @@ The screenshots use fictional library data. Select an image for a closer look.
 
 <img align="right" src="docs/images/mika.webp" alt="Mika wakes up, rubs her eyes and covers a yawn" width="152">
 
-Mika is Musika's optional, silent companion. She puts on her headphones when playback starts, moves with the bass and eventually dozes off when the music stops. Click her to wake her up.
+Mika is Musika's optional, silent companion. She lifts her headphones into place with both hands when playback starts, moves with the bass and eventually dozes off when the music stops. Click her to wake her up.
 
 Turn on **Settings → Mika → Desktop companion** to keep the current song on your desktop. Drag Mika or the song card to move her. Hover or press **Tab** in her window to skip tracks, pause or resume, reopen Musika or hide the companion. Playback controls work even when Musika is tucked away in the tray or menu bar.
 

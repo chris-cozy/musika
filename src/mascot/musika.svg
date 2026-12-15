@@ -68,6 +68,7 @@
     <path d="M113 163l-2 1m5 1-1.2 1.8m4-1.1-.4 1.1" stroke="#955764" stroke-width="1.05"/>
     <path d="M115 162l4 1" stroke="#fff" stroke-width="1.5"/>
   </g>
+  <path id="m-curve" data-part="phoneCurve"/>
   <g id="m-rail">
     <path d="M56 85L66 86L63 124L53 123Z" fill="url(#m-slider)" stroke="#282339" stroke-width="2"/>
     <path d="M57 96L56 108" stroke="#fff4ff" stroke-width="1.4"/>
@@ -473,6 +474,12 @@
         <path d="M82 53L76 62M238 53L244 62" stroke="#fcefff" stroke-width="1.3" opacity=".6"/>
         <use xlink:href="#m-rail"/>
         <use xlink:href="#m-rail" transform="translate(320 0) scale(-1 1)"/>
+      </g>
+      <!-- The front edge is visible while she holds the tilted band in front of her. -->
+      <g data-part="phoneRim" opacity="0">
+        <use xlink:href="#m-curve" stroke="#282136" stroke-width="17"/>
+        <use xlink:href="#m-curve" stroke="url(#m-band)" stroke-width="11" y="-1"/>
+        <use xlink:href="#m-curve" stroke="#f6e9ff" stroke-width="2" y="-4.5" opacity=".85"/>
       </g>
       <g data-part="phoneR"><use xlink:href="#m-cup"/></g>
       <g data-part="phoneL"><use xlink:href="#m-cup" transform="translate(320 0) scale(-1 1)"/></g>

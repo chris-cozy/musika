@@ -66,7 +66,7 @@ Mika is Musika’s silent anime companion. She sits above Settings, including in
 - Both windows share the timer. Interacting with Mika resets it. Hiding either portrait does not reset it. Turning off idle animations gives her a still sleeping pose. Reduced motion or zero intensity makes waking instantaneous.
 - **Follow nearby cursor** starts on. Move the pointer near either portrait and her eyes follow until the pointer moves away. Blinks, yawns and closed-eye expressions take priority. The sidebar follows movement inside Musika. Desktop Mika can also see a small area around her window. Cursor locations are never saved or sent to Navidrome.
 
-Idle movements give way to bored gestures after 30 seconds without playback. Starting playback brings up the headphones. Each state has four variations, shuffled without immediate repeats. Headphones and playback follow the player even during a click reaction.
+Idle movements give way to bored gestures after 30 seconds without playback. When playback starts, Mika lifts her headphones with both hands and settles the cups over her ears. Pausing reverses the gesture, even partway through the lift. Each state has four variations, shuffled without immediate repeats. Headphones and playback follow the player even during a click reaction.
 
 **Settings → Mika** also controls audio-reactive movement, animation intensity (0–160%, default 100%), idle animations and click reactions. Zero intensity and the system reduced-motion setting give static expressions and disable cursor tracking. Both portraits use the same preferences. You can disable the spectrum independently. Hiding a window stops its animation and cursor processing. When both windows are hidden, sampling stops and native playback continues.
 

@@ -86,6 +86,39 @@ it('places both mirrored grips on the moving headset, and the single supporting 
     }
   }
 })
+it('carries an opaque headset with both hands from below the crop to the temples', () => {
+  const { draw, read } = fixture()
+  draw(neutral)
+  expect(read('phones', 'opacity')).toBe('0')
+  for (let i = 8; i <= 70; i++) {
+    // An interrupted pout must yield both hands to the headset.
+    const frame = { ...neutral, phones: i / 100, fold: 1 }
+    draw(frame)
+    const s = skeleton(frame)
+    expect(read('phones', 'opacity')).toBe('1')
+    expect(read('folded', 'opacity')).toBe('0')
+    if (i === 8) expect(s.bandY + 122 - 108 * s.bandHeight - 8.5).toBeGreaterThan(352)
+    if (i === 26) expect(read('phoneRim', 'opacity')).toBe('1')
+    for (const [id, arm] of [
+      ['R', s.right],
+      ['L', s.left],
+    ] as const) {
+      expect(read('grip' + id, 'opacity')).toBe('1')
+      expect(arm.amount).toBe(1)
+      // The middle fingertip at (+36, -85) stays on the cup as the wrist adjusts.
+      const x = arm.wrist.x + 36 + s.extension
+      const y = arm.wrist.y + s.lift - s.bandY - 85
+      expect(x).toBeGreaterThanOrEqual(70)
+      expect(x).toBeLessThanOrEqual(81)
+      expect(y).toBeGreaterThanOrEqual(120)
+      expect(y).toBeLessThanOrEqual(140)
+    }
+  }
+  draw({ ...neutral, phones: 1 })
+  expect(read('phoneRim', 'opacity')).toBe('0')
+  for (const side of ['L', 'R']) expect(read('raised' + side, 'opacity')).toBe('0')
+})
+
 it('keeps rigid cups aligned with the flexing band through the entire lift', () => {
   const { draw, read } = fixture()
   for (let i = 0; i <= 80; i++) {

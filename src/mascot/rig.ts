@@ -26,13 +26,28 @@ function ease(t: number) {
 export const wristRadius = 12
 const pt = (x: number, y: number) => num(x) + ' ' + num(y)
 
+// One reversible path, in head coordinates. The band tips forward at chest
+// height, opens as it clears the hair, then settles before the fingers release.
+function headset(phase: number) {
+  const pickup = ease((phase - 0.035) / 0.19)
+  const lift = ease((phase - 0.33) / 0.22)
+  const settle = ease((phase - 0.55) / 0.13)
+  const upright = ease((phase - 0.32) / 0.2)
+  const clearance = 12 * (lift - settle)
+  // At +285 the entire set is below the portrait. At +127 the rim clears her chin.
+  const bandY = 158 * (1 - pickup) + 127 * (1 - lift) - clearance
+  const extension = -20 * (1 - upright) + 7 * (upright - settle)
+  // The rails pivot at x = 58 and 262. Only the arch changes shape.
+  const spread = 1 + extension / 102
+  const bandHeight = 1 - 0.82 * (1 - upright) - clearance / 130
+  return { bandY, extension, spread, bandHeight }
+}
+
 // Only one pair of arms is ever in front of the torso. Withdraw one wrist
 // below the crop before the next gesture starts, including on interrupted clicks.
 export function gestures(q: Frame) {
-  // The headset uses smoothstep. Recover linear travel before easing the
-  // approach, so the hands spend several frames at the cups in each direction.
-  const phase = Math.min(q.phones, 1 - q.phones)
-  const travel = phase === 0 ? 0 : (0.5 - Math.sin(Math.asin(1 - 2 * phase) / 3)) / 0.43
+  // Pick up below the crop and keep both wrists locked until the cups are seated.
+  const travel = Math.min(1, q.phones / 0.075, (1 - q.phones) / 0.3)
   // Keep a single pair of forearms through interrupted and blended poses.
   // The stronger gesture takes over only as the other wrist leaves the crop.
   const rubbing = Math.max(q.rubR, q.rubL)
@@ -56,10 +71,8 @@ export function skeleton(q: Frame) {
   const tilt = 0.82 * q.tilt
   const turn = q.turn * 0.8
   const shoulderTilt = tilt * 0.18
-  const lift = q.shoulders * 0.55 - 4 * reach - 2 * fold
-  const spread = 1 + 0.055 * Math.sin(Math.PI * q.phones)
-  const extension = 102 * (spread - 1) // Hinges at x = 58 and 262 in the 320-unit viewBox.
-  const bandY = -12 * (1 - q.phones)
+  const { spread, extension, bandY, bandHeight } = headset(q.phones)
+  const lift = q.shoulders * 0.55 - 4 * reach * ease(1 - bandY / 230) - 2 * fold
   function atHead(target: Point, mirror: boolean) {
     const p = around(
       { x: mirror ? 320 - target.x : target.x, y: target.y },
@@ -81,7 +94,9 @@ export function skeleton(q: Frame) {
     const rubbing = rubWeight > 0
     const covering = coverWeight > 0
     const cupped = covering && q.cupped > 0.5 * coverWeight
-    const amount = cheek ? support : rubbing ? rubWeight : covering ? coverWeight : reach
+    // One hand trails the other a little on release. Both stay locked in transit.
+    const hand = mirror ? reach + 0.42 * reach * (1 - reach) : reach
+    const amount = cheek ? support : rubbing ? rubWeight : covering ? coverWeight : hand
     const elbow = {
       x:
         74 +
@@ -89,7 +104,10 @@ export function skeleton(q: Frame) {
         (mirror ? 2 : -2) * fold,
       y: 403 - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
     }
-    let aim = cheek ? { x: 109 + turn * 0.2, y: 250 } : { x: 44 - extension, y: 210 + bandY }
+    const grip = ease((bandY - 15) / 100)
+    let aim = cheek
+      ? { x: 109 + turn * 0.2, y: 250 }
+      : { x: 44 - extension - 6 * grip, y: 210 + bandY + 10 * grip }
     let bend = 0
     if (rubbing || covering) {
       // Solve the wrist from a point on the hand, in the rotating face's
@@ -108,12 +126,14 @@ export function skeleton(q: Frame) {
       aim = { x: contact.x - offset.x, y: contact.y - offset.y }
     }
     const target = atHead(aim, mirror)
+    // Clear the cups outwards before letting the hands drop back inwards.
+    const withdraw = cheek ? 21 : covering ? -14 : rubbing ? -16 : 28 - 72 * amount
     const wrist = {
-      x: target.x + (cheek ? 21 : covering ? -14 : rubbing ? -16 : 28) * (1 - amount),
+      x: target.x + withdraw * (1 - amount),
       y: target.y * amount + (cheek ? 477 : 458) * (1 - amount),
     }
-    const angle =
-      amount * ((tilt - shoulderTilt) * direction + bend) + (cheek ? 9 : 12) * (1 - amount)
+    const relax = cheek ? 9 : rubbing || covering ? 12 : 12 - 52 * amount
+    const angle = amount * ((tilt - shoulderTilt) * direction + bend) + relax * (1 - amount)
     return { amount, cheek, rubbing, covering, cupped, elbow, wrist, angle }
   }
   return {
@@ -128,6 +148,7 @@ export function skeleton(q: Frame) {
     spread,
     extension,
     bandY,
+    bandHeight,
     right: arm(false),
     left: arm(true),
   }
@@ -293,6 +314,7 @@ export function rig(root: HTMLElement) {
       spread,
       extension,
       bandY,
+      bandHeight,
     } = skeleton(q)
     const shoulders = shift(0, lift) + rotate(shoulderTilt, 160, 258)
     move('body', shift(q.x * 0.4, y * 0.38))
@@ -334,11 +356,20 @@ export function rig(root: HTMLElement) {
     move('tuft', rotate(q.hair * 0.9, 160, 30))
     move('leftLock', rotate(-tilt * 0.18 + q.hair * 0.72 + q.bounce * 0.22, 86, 84))
     move('rightLock', rotate(-tilt * 0.18 + q.hair * 0.72 - q.bounce * 0.22, 234, 84))
-    fade('phones', ease(q.phones * 2.7))
+    fade('phones', q.phones > 0 ? 1 : 0)
     move('phones', shift(0, bandY))
     // Only the arch flexes. Translate the cups with the hands so both
     // cushions stay parallel to the temples as they settle over the ears.
-    move('phoneBand', scale(spread, 1 + bandY / 130, 160, 122, 10000))
+    move('phoneBand', scale(spread, bandHeight, 160, 122, 10000))
+    // Keep the near edge of the tilted headband thick as the arch foreshortens.
+    const rim = q.phones > 0 ? ease((0.78 - bandHeight) / 0.44) : 0
+    fade('phoneRim', rim)
+    if (rim > 0) {
+      const top = num(122 - 108 * bandHeight)
+      const side = num(122 - 82 * bandHeight)
+      attr('phoneCurve', 'd', `M58 122C58 ${side} 97 ${top} 160 ${top}S262 ${side} 262 122`)
+      move('phoneRim', scale(spread, 1, 160, 122, 10000))
+    }
     move('phoneR', shift(-extension, 0))
     move('phoneL', shift(extension, 0))
     drawArm('R', right)
