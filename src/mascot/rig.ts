@@ -52,21 +52,23 @@ export function gestures(q: Frame) {
   // The stronger gesture takes over only as the other wrist leaves the crop.
   const rubbing = Math.max(q.rubR, q.rubL)
   const covering = Math.max(q.coverR, q.coverL)
-  const occupied = Math.max(q.fold, q.chin, rubbing, covering)
+  const adjusting = Math.max(q.adjustL, q.adjustR)
+  const occupied = Math.max(q.fold, q.chin, rubbing, covering, adjusting)
   const release = 0.4 * occupied
   const reach = ease((travel - release) / (1 - release))
   const remaining = (weight: number, other: number) => {
     const n = weight - other - travel / 0.4
     return n < 0.001 ? 0 : n
   }
-  const support = remaining(q.chin, Math.max(q.fold, rubbing, covering))
-  const fold = remaining(q.fold, Math.max(q.chin, rubbing, covering))
-  const rub = remaining(rubbing, Math.max(q.fold, q.chin, covering))
-  const cover = remaining(covering, Math.max(q.fold, q.chin, rubbing))
-  return { reach, support, fold, rub, cover }
+  const support = remaining(q.chin, Math.max(q.fold, rubbing, covering, adjusting))
+  const fold = remaining(q.fold, Math.max(q.chin, rubbing, covering, adjusting))
+  const rub = remaining(rubbing, Math.max(q.fold, q.chin, covering, adjusting))
+  const cover = remaining(covering, Math.max(q.fold, q.chin, rubbing, adjusting))
+  const adjust = remaining(adjusting, Math.max(q.fold, q.chin, covering, rubbing))
+  return { reach, support, fold, rub, cover, adjust }
 }
 export function skeleton(q: Frame) {
-  const { reach, support, fold, rub, cover } = gestures(q)
+  const { reach, support, fold, rub, cover, adjust } = gestures(q)
   const y = Math.max(-6, Math.min(13, q.y))
   const tilt = 0.82 * q.tilt
   const turn = q.turn * 0.8
@@ -95,7 +97,12 @@ export function skeleton(q: Frame) {
     const covering = coverWeight > 0
     const cupped = covering && q.cupped > 0.5 * coverWeight
     // One hand trails the other a little on release. Both stay locked in transit.
-    const hand = mirror ? reach + 0.42 * reach * (1 - reach) : reach
+    const hand =
+      adjust > 0
+        ? Math.min(adjust, mirror ? q.adjustL : q.adjustR)
+        : mirror
+          ? reach + 0.42 * reach * (1 - reach)
+          : reach
     const amount = cheek ? support : rubbing ? rubWeight : covering ? coverWeight : hand
     const elbow = {
       x:
@@ -105,9 +112,11 @@ export function skeleton(q: Frame) {
       y: 403 - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
     }
     const grip = ease((bandY - 15) / 100)
+    // Slide only the occupied cup along its rail and move the wrist with it.
+    const nudge = q.nudge * Math.min(adjust, mirror ? q.adjustL : q.adjustR)
     let aim = cheek
       ? { x: 109 + turn * 0.2, y: 250 }
-      : { x: 44 - extension - 6 * grip, y: 210 + bandY + 10 * grip }
+      : { x: 44 - extension - 6 * grip, y: 210 + bandY + 10 * grip + nudge }
     let bend = 0
     if (rubbing || covering) {
       // Solve the wrist from a point on the hand, in the rotating face's
@@ -134,7 +143,7 @@ export function skeleton(q: Frame) {
     }
     const relax = cheek ? 9 : rubbing || covering ? 12 : 12 - 52 * amount
     const angle = amount * ((tilt - shoulderTilt) * direction + bend) + relax * (1 - amount)
-    return { amount, cheek, rubbing, covering, cupped, elbow, wrist, angle }
+    return { amount, cheek, rubbing, covering, cupped, elbow, wrist, angle, nudge }
   }
   return {
     reach,
@@ -299,6 +308,7 @@ export function rig(root: HTMLElement) {
   }
   return (q: Frame) => {
     root.dataset.mode = q.mode
+    if (root.dataset.reaction !== (q.reaction ?? '')) root.dataset.reaction = q.reaction ?? ''
     root.dataset.variation = String(q.variant)
 
     const {
@@ -370,8 +380,8 @@ export function rig(root: HTMLElement) {
       attr('phoneCurve', 'd', `M58 122C58 ${side} 97 ${top} 160 ${top}S262 ${side} 262 122`)
       move('phoneRim', scale(spread, 1, 160, 122, 10000))
     }
-    move('phoneR', shift(-extension, 0))
-    move('phoneL', shift(extension, 0))
+    move('phoneR', shift(-extension, right.nudge))
+    move('phoneL', shift(extension, left.nudge))
     drawArm('R', right)
     drawArm('L', left)
     fade('support', support > 0 ? 1 : 0)

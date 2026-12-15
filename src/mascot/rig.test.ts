@@ -174,6 +174,15 @@ it('shares the elbow anchor from the shoulder through the forearm and joins both
       tilt: 12 * Math.sin(i),
     })),
     ...Array.from({ length: 21 }, (_, i) => ({ ...neutral, chin: i / 20, tilt: -14 })),
+    ...['adjustR', 'adjustL'].flatMap((side) =>
+      Array.from({ length: 21 }, (_, i) => ({
+        ...neutral,
+        phones: 1,
+        [side]: i / 20,
+        nudge: -3.6,
+        tilt: side === 'adjustR' ? -12 : 12,
+      })),
+    ),
   ]
   for (const f of frames) {
     draw(f)

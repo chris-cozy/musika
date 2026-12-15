@@ -1,8 +1,18 @@
 import { useLayoutEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { companionWindow, desktop, get, interactMika, spectrum, spectrumAt, useApp } from '../store'
+import {
+  companionWindow,
+  desktop,
+  get,
+  interactMika,
+  spectrum,
+  spectrumAt,
+  useApp,
+  rhythm,
+} from '../store'
 import { Animator, bass } from './motion'
 import { Gaze, type Cursor } from './gaze'
+import { HeadPat, currentRhythm } from './personality'
 import { rig } from './rig'
 import source from './musika.svg?raw'
 
@@ -15,6 +25,8 @@ export function Mascot() {
     const el = ref.current!
     const face = el.querySelector<SVGGraphicsElement>('[data-part="features"]')!
     const animator = new Animator()
+    const pats = new HeadPat()
+    const head = el.querySelector<SVGGraphicsElement>('[data-part="head"]')!
     const gaze = new Gaze()
     const draw = rig(el)
     let frame = 0,
@@ -38,9 +50,28 @@ export function Mascot() {
       if (e.pointerType === 'touch') return
       local = true
       point([e.clientX, e.clientY])
+      if (
+        !get().style.headPats ||
+        e.buttons ||
+        !el.contains(e.target as Node) ||
+        el.dataset.mode === 'waking'
+      ) {
+        pats.reset()
+        return
+      }
+      const matrix = head.getScreenCTM()
+      if (!matrix) return
+      const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
+      const now = performance.now()
+      const action = pats.sample(at.x, at.y, now)
+      if (action) {
+        if (!desktop) animator.pat(now, action === 'patLeft' ? -1 : 1)
+        void interactMika(action)
+      }
     }
     function leave() {
       local = false
+      pats.reset()
       point(null)
     }
     // DOM events stop at the transparent window's edge. Sample the small
@@ -61,7 +92,7 @@ export function Mascot() {
         window.addEventListener('pointermove', move, { passive: true })
         document.documentElement.addEventListener('pointerleave', leave)
         window.addEventListener('blur', leave)
-        if (companionWindow && desktop) void nearby(generation)
+        if (companionWindow && desktop && get().style.followEyes) void nearby(generation)
       } else {
         window.removeEventListener('pointermove', move)
         document.documentElement.removeEventListener('pointerleave', leave)
@@ -69,6 +100,7 @@ export function Mascot() {
         clearTimeout(cursorTimer)
         pointer = null
         local = false
+        pats.reset()
         gaze.reset()
       }
     }
@@ -80,7 +112,7 @@ export function Mascot() {
     function update(now: number) {
       frame = 0
       clearTimeout(timer)
-      const { style, visible, player, reduced, mikaQuietSince } = get()
+      const { style, visible, player, reduced, mikaQuietSince, behavior } = get()
       if (!visible || document.hidden) return
       if (now - last < 30) {
         schedule()
@@ -88,13 +120,21 @@ export function Mascot() {
       }
       last = now
       const playing = player.playing && !player.error
+      const signal =
+        style.reactive && playing && !player.loading
+          ? currentRhythm(rhythm, now - spectrumAt, style.beatSync)
+          : undefined
       const result = animator.frame(now, {
         ...style,
         playing,
         quietSince: mikaQuietSince,
         loading: player.loading,
         reduced,
-        energy: style.reactive && playing && !player.loading ? bass(spectrum, now - spectrumAt) : 0,
+        shared: behavior,
+        rhythm: signal,
+        energy:
+          signal?.energy ??
+          (style.reactive && playing && !player.loading ? bass(spectrum, now - spectrumAt) : 0),
       })
       const sleeping = result.mode === 'sleeping'
       const canClick = sleeping || style.reactions
@@ -107,8 +147,17 @@ export function Mascot() {
         if (!companionWindow) el.title = sleeping ? 'Wake Mika' : 'Mika'
       }
       const moving = !reduced && style.intensity > 0
-      track(moving && style.followEyes && !sleeping)
-      draw(tracking ? gaze.track(result, now, pointer, face) : result)
+      track(moving && (style.followEyes || style.headPats) && !sleeping)
+      const eyesBusy =
+        result.reaction === 'track' ||
+        result.reaction === 'pat' ||
+        (result.phones > 0 && result.phones < 1)
+      if (!style.followEyes) gaze.reset()
+      draw(
+        tracking && style.followEyes
+          ? gaze.track(result, now, eyesBusy ? null : pointer, face)
+          : result,
+      )
 
       // Once settled, only the slow breath and sleep marks need a low-rate update.
       if (sleeping) {
@@ -120,16 +169,20 @@ export function Mascot() {
         moving &&
         (style.idle ||
           playing ||
+          result.reaction ||
           result.mode === 'clicked' ||
           result.mode === 'waking' ||
           result.phones > 0 ||
           gaze.settling)
       ) {
         schedule()
-      } else if (result.mode === 'clicked') {
-        timer = window.setTimeout(refresh, Math.max(1, animator.reactionEnd - now + 1))
-      } else if (!player.loading && Number.isFinite(animator.sleepAt)) {
-        timer = window.setTimeout(refresh, Math.max(1, animator.sleepAt - now + 1))
+      } else {
+        const next = Math.min(
+          animator.reactionEnd > now ? animator.reactionEnd : Infinity,
+          animator.removalTime > now ? animator.removalTime : Infinity,
+          player.loading ? Infinity : animator.sleepAt,
+        )
+        if (Number.isFinite(next)) timer = window.setTimeout(refresh, Math.max(1, next - now + 1))
       }
     }
     function refresh() {
@@ -146,11 +199,13 @@ export function Mascot() {
       if (!visible || el.dataset.mode === 'waking') return
       const sleeping = el.dataset.mode === 'sleeping'
       if (!sleeping && !style.reactions) return
-      animator.click(performance.now())
-      interactMika()
+      if (!desktop) animator.click(performance.now())
+      void interactMika(sleeping ? 'touch' : 'click')
     }
     const unsubscribe = useApp.subscribe((s, prev) => {
+      if (s.style.followEyes !== prev.style.followEyes) track(false)
       if (
+        s.behavior !== prev.behavior ||
         s.visible !== prev.visible ||
         s.mikaQuietSince !== prev.mikaQuietSince ||
         s.reduced !== prev.reduced ||

@@ -1,10 +1,18 @@
+import {
+  cueEnabled,
+  headsetPhase,
+  type PersonalityOptions,
+  type Reaction,
+  type RhythmFrame,
+} from './personality'
+import { personality, sharedScene } from './expressions'
 export type Mode = 'idle' | 'listening' | 'bored' | 'clicked' | 'sleeping' | 'waking'
 export const sleepOptions = [1, 3, 5, 10, 15, 30, 60, 0]
 export const defaultSleepMinutes: number = 5
 export const wakeDuration = 4400
 const headsetDelay = 3420
 export const headsetDuration = 1400
-export type Input = {
+export type Input = PersonalityOptions & {
   playing: boolean
   loading: boolean
   idle: boolean
@@ -51,6 +59,8 @@ export function pose(
   beat: number,
   blink: number,
   still = false,
+  rhythm?: RhythmFrame,
+  expression = 1,
 ) {
   const { mode, variant: v, start, end } = scene
   const s = still ? 0 : (now - start) / 1000
@@ -86,6 +96,9 @@ export function pose(
     coverAngle: 0,
     cupped: 0,
     fold: 0,
+    nudge: 0,
+    adjustR: 0,
+    adjustL: 0,
     chin: 0,
     sleep: 0,
     dream: 0,
@@ -131,36 +144,35 @@ export function pose(
       q.tilt = q.look * m
     }
   }
+  // A low-confidence beat relaxes into slow swaying. A confident one
+  // drives the nod directly, including when the listening variation changes.
   if (mode === 'listening') {
-    const intensity = a * m * (0.67 + beat * 0.85)
-    q.bounce = (3 + v) * beat * m * a
-    q.y += q.bounce
-    q.hair += Math.sin(s * 6.7 - 0.8) * 2 * intensity
-    if (v === 0) {
-      q.y += 6 * cycle * intensity
-      q.tilt = 3 * wave * intensity
-      q.shoulders += 2 * cycle * intensity
-    }
+    const confidence = smooth(((rhythm?.confidence ?? 0) - 0.36) / 0.38)
+    const phase = (rhythm?.phase ?? 0) * Math.PI
+    const energy = clamp(beat)
+    const accent = rhythm?.accent ?? 0
+    const sustained = smooth(((rhythm?.sustain ?? 0) - 0.32) / 0.53)
+    const sway = Math.sin(now / 1070)
+    const nod = Math.cos(phase * 2)
+    const side = Math.sin(phase)
+    const motion = a * m * expression
+    const strength = motion * (0.19 + energy * 0.81)
+    const beatWeight = confidence * strength
+    const soft = (1 - confidence) * motion
+    q.bounce = (2.4 + v) * motion * (0.66 * energy + 0.52 * accent)
+    q.y += q.bounce + (v === 3 ? 7 : 4.3) * beatWeight * nod + soft * (1.3 * sway + 1.6 * accent)
+    q.tilt = (v === 1 ? 7 : 3.6) * (beatWeight * side + soft * 0.55 * sway)
+    q.shoulders += beatWeight * (nod + accent) * 1.9
+    q.hair += beatWeight * Math.sin(2 * phase - 0.9) * 1.6 + accent * motion
     if (v === 1) {
-      q.tilt = 10 * wave * intensity
-      q.x = 6 * wave * intensity
-      q.y += 3 * cycle * intensity
-      q.look = 2 * wave * a
+      q.x = 4 * (side * beatWeight + soft * sway)
+      q.look = 1.6 * sway * a
     }
-    if (v === 2) {
-      q.happy = a
-      q.shut = Math.max(blink, a)
-      q.blush = 0.55 * a
-      q.tilt = -7 * wave * intensity
-      q.y += 4 * cycle * intensity
-    }
-    if (v === 3) {
-      q.y += 8 * cycle * intensity
-      q.shoulders += 7 * cycle * intensity
-      q.tilt = 6 * wave * intensity
-      q.happy = a
-      q.fluster = 0.6 * a
-    }
+    const enjoy = Math.max(sustained, v === 2 ? 1 : 0)
+    q.happy = a * Math.max(enjoy, v === 3 ? 0.35 + 0.6 * energy : 0.12 + 0.23 * (1 - energy))
+    q.shut = Math.max(blink, a * enjoy)
+    q.blush = 0.55 * a * enjoy
+    if (v === 3) q.fluster = 0.55 * a * energy * accent
   }
   if (mode === 'bored') {
     if (v === 0) {
@@ -312,7 +324,12 @@ function smoothYawn(p: number) {
 }
 export type Pose = ReturnType<typeof pose>
 // phones is linear progress along the reversible pickup, fitting and release.
-export type Frame = Pose & { phones: number; mode: Mode; variant: number }
+export type Frame = Pose & {
+  phones: number
+  mode: Mode
+  variant: number
+  reaction?: Reaction['kind']
+}
 
 type Variation = Mode | 'wakingCover' | 'sleepingCover' | 'boredCover'
 export class Animator {
@@ -330,6 +347,12 @@ export class Animator {
   private beat = 0
   private previous?: Pose
   private wearing = false
+  private removeAt = -Infinity
+  private clockOffset = 0
+  private session?: number
+  private preview?: Reaction
+  private taps: number[] = []
+  private effectEnd = 0
   constructor(private random = Math.random) {}
   private pick(mode: Variation) {
     let bag = this.bags.get(mode)
@@ -373,28 +396,63 @@ export class Animator {
       return
     }
     this.select('clicked', now)
+    this.taps = this.taps.filter((t) => now - t <= 4000).slice(-3)
+    this.taps.push(now)
+    this.preview = {
+      kind: 'click',
+      at: now,
+      until: this.scene.end,
+      level: this.taps.length,
+      id: now,
+      x: 0,
+      y: 0,
+      variant: this.scene.variant,
+    }
+  }
+  pat(now: number, x: number) {
+    if (this.scene.mode === 'sleeping' || this.scene.mode === 'waking') return
+    this.taps = []
+    this.preview = {
+      kind: 'pat',
+      at: now,
+      until: now + 2350,
+      id: now,
+      level: 0,
+      x,
+      y: 0,
+      variant: this.pick('clicked'),
+    }
+    if (this.scene.mode === 'clicked') this.scene.end = now
   }
   private wake(now: number) {
     this.wakeFrom = this.previous
     this.select('waking', now)
   }
   get reactionEnd() {
-    return this.scene.mode === 'clicked' ? this.scene.end : 0
+    return (
+      Math.max(this.effectEnd, this.scene.mode === 'clicked' ? this.scene.end : 0) -
+      this.clockOffset
+    )
+  }
+  get removalTime() {
+    return this.removeAt - this.clockOffset
   }
   get sleepAt() {
-    return this.deadline
+    return this.deadline - this.clockOffset
   }
-  frame(now: number, input: Input): Frame {
-    const { playing, loading, reactions, idle, intensity, reduced, energy } = input
-    const dt = Math.max(0, now - (this.lastFrame ?? now))
-    this.lastFrame = now
-    const still = reduced || intensity <= 0
+  private localScene(now: number, input: Input, still: boolean, dt: number) {
+    const { playing, loading, idle, reactions } = input
     const active = playing && !loading
     const wasWearing = this.wearing
-    if (!loading || !playing) this.wearing = playing
-
-    // Native snapshots give both windows the same elapsed silence, including
-    // time hidden in the tray. The standalone preview uses the local clock.
+    if (active) {
+      this.wearing = true
+      this.removeAt = -Infinity
+    } else if (!playing && this.wearing) {
+      if (this.removeAt === -Infinity)
+        this.removeAt = now + (this.phase >= 0.68 ? (input.headphoneDelay ?? 8) * 1000 : 0)
+      if (now >= this.removeAt) this.wearing = false
+    }
+    // The standalone preview runs without native events.
     if (active) this.quietSince = undefined
     else this.quietSince = input.quietSince ?? this.quietSince ?? now
     const minutes = input.sleepMinutes ?? defaultSleepMinutes
@@ -417,22 +475,83 @@ export class Animator {
       if (this.scene.mode !== mode || now >= this.scene.end)
         this.select(mode, mode === 'sleeping' ? this.deadline : now)
     }
-    const sleeping = this.scene.mode === 'sleeping'
-    if (now > this.blinkAt + 125) this.blinkAt = now + 1700 + this.random() * 3800
+
+    const wearAt = this.scene.start + headsetDelay
+    const target =
+      this.wearing && this.scene.mode !== 'sleeping' && (!waking || now >= wearAt) ? 1 : 0
+    const step = wasWearing !== this.wearing ? Math.min(40, dt) : dt
+    const travel = waking && target ? Math.min(step, now - wearAt) : step
+    this.phase = still ? target : clamp(this.phase + (target ? travel : -travel) / headsetDuration)
+  }
+  frame(localNow: number, input: Input): Frame {
+    const { playing, loading, idle, intensity, reduced, energy, shared } = input
+    this.clockOffset = shared ? shared.now - shared.received : 0
+    const now = localNow + this.clockOffset
+    if (this.session !== shared?.seed) {
+      this.session = shared?.seed
+      this.previous = this.wakeFrom = undefined
+      this.beat = 0
+      this.lastFrame = undefined
+      this.blinkAt = this.glanceAt = -Infinity
+    }
+    const dt = Math.max(0, now - (this.lastFrame ?? now))
+    this.lastFrame = now
+    const still = reduced || intensity <= 0
+    const active = playing && !loading
+    const signal = shared ? shared.reaction : this.preview
+    let cue =
+      signal && now >= signal.at && now < signal.until && cueEnabled(signal, input)
+        ? signal
+        : undefined
+    if (shared) {
+      this.quietSince = shared.quietSince ?? undefined
+      const minutes = input.sleepMinutes ?? defaultSleepMinutes
+      this.deadline =
+        minutes > 0 && this.quietSince !== undefined ? this.quietSince + minutes * 60000 : Infinity
+      const h = shared.headset
+      this.removeAt = h.removeAt ?? Infinity
+      this.phase = still
+        ? h.removeAt === null || now < h.removeAt
+          ? 1
+          : 0
+        : headsetPhase(h, now, headsetDuration)
+      if (this.phase > 0 && this.phase < 1) cue = undefined
+      const next = sharedScene(shared, now, input, cue)
+      if (next.mode === 'waking' && this.scene.mode !== 'waking') this.wakeFrom = this.previous
+      if (next.mode !== 'waking') this.wakeFrom = undefined
+      this.scene = next
+    } else this.localScene(now, input, still, dt)
+    const waking = this.scene.mode === 'waking',
+      sleeping = this.scene.mode === 'sleeping'
+    if (waking || sleeping) cue = undefined
+    const reacting = !!cue || this.scene.mode === 'clicked'
+    this.effectEnd = cue?.until ?? 0
+    if (now > this.blinkAt + 270) this.blinkAt = now + 1700 + this.random() * 3800
     if (now > this.glanceAt + 650) {
       this.glanceAt = now + 1100 + this.random() * 3900
       this.glance = (this.random() - 0.5) * 4
     }
     const calm = still || (!active && !idle && !reacting && !waking)
-    const blink = calm ? 0 : pulse(now, this.blinkAt, 120)
-    const wearAt = this.scene.start + headsetDelay
-    const target = this.wearing && !sleeping && (!waking || now >= wearAt) ? 1 : 0
-    const step = wasWearing !== this.wearing ? Math.min(40, dt) : dt
-    const travel = waking && target ? Math.min(step, now - wearAt) : step
-    this.phase = still ? target : clamp(this.phase + (target ? travel : -travel) / headsetDuration)
+    const tired =
+      this.scene.mode === 'bored' && Number.isFinite(this.deadline) && this.deadline - now < 45000
+    const blink = calm ? 0 : pulse(now, this.blinkAt, tired ? 265 : 120)
     this.beat += (energy - this.beat) * (1 - Math.exp(-dt / (energy > this.beat ? 45 : 190)))
     const scene = calm && !reacting && !sleeping ? { ...this.scene, variant: 0 } : this.scene
-    const result = pose(scene, now, Math.min(2, intensity / 100), this.beat, blink, calm)
+    const express =
+      input.expressiveness === 'Subtle' ? 0.64 : input.expressiveness === 'Expressive' ? 1.24 : 1
+    const power = Math.min(2, intensity / 100)
+    const result = pose(scene, now, power, this.beat, blink, calm, input.rhythm, express)
+    if (!calm)
+      personality(
+        result,
+        scene,
+        now,
+        input,
+        cue,
+        this.phase,
+        now - (this.quietSince ?? now),
+        power * express,
+      )
     if (!calm && !reacting && !sleeping && !waking) {
       const glance = this.glance * pulse(now, this.glanceAt, 650)
       result.look += glance
@@ -452,7 +571,13 @@ export class Animator {
       }
     }
     this.previous = result
-    const frame = { ...result, phones: this.phase, mode: scene.mode, variant: scene.variant }
+    const frame = {
+      ...result,
+      phones: this.phase,
+      mode: scene.mode,
+      variant: scene.variant,
+      reaction: cue?.kind,
+    }
     if (this.phase > 0 && this.phase < 1) {
       // Follow the cups with her eyes, then dip and blink as the band passes.
       // Apply after pose smoothing so reversing mid-lift retraces the same path.

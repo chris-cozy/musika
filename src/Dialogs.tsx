@@ -1,3 +1,4 @@
+import { expressiveness, removalDelays, type Expression } from './mascot/personality'
 import { sleepOptions } from './mascot/motion'
 import { useEffect, useRef, useState } from 'react'
 import { parseHex } from './wallpaper'
@@ -261,7 +262,11 @@ function Settings() {
       | 'reactions'
       | 'reactive'
       | 'companion'
-      | 'followEyes',
+      | 'followEyes'
+      | 'beatSync'
+      | 'headPats'
+      | 'dragReactions'
+      | 'contextual',
   ) => (
     <label className="option">
       {label}
@@ -332,9 +337,39 @@ function Settings() {
         <>
           {check('Follow nearby cursor', 'followEyes')}
           {check('Audio-reactive movement', 'reactive')}
+          {style.reactive && check('Beat synchronization', 'beatSync')}
           {slide('Animation intensity', 'intensity', 0, 160)}
           {check('Idle animations', 'idle')}
           {check('Click reactions', 'reactions')}
+          {check('Head pats', 'headPats')}
+          {desktop && check('Drag reactions', 'dragReactions')}
+          {check('Contextual reactions', 'contextual')}
+          <label className="option">
+            Personality
+            <select
+              className="mika-delay"
+              value={style.expressiveness}
+              onChange={(e) => customize({ expressiveness: e.target.value as Expression })}
+            >
+              {expressiveness.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label className="option">
+            Remove headphones
+            <select
+              className="mika-delay"
+              value={style.headphoneDelay}
+              onChange={(e) => customize({ headphoneDelay: Number(e.target.value) })}
+            >
+              {removalDelays.map((x) => (
+                <option key={x} value={x}>
+                  {x ? 'After ' + x + ' seconds' : 'Immediately'}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="option">
             Sleep after
             <select

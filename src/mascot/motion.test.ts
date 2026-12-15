@@ -80,7 +80,7 @@ it('holds the cups, blinks under the band and seats them before releasing', () =
   expect(skeleton(at(0.85)).reach).toBeCloseTo(0.5)
   expect(at(1).phones).toBe(1)
   expect(a.frame(headsetDuration + 50, { ...play, loading: true }).phones).toBe(1)
-  a.frame(headsetDuration + 60, quiet)
+  a.frame(headsetDuration + 60, { ...quiet, headphoneDelay: 0 })
   expect(a.frame(2 * headsetDuration + 60, quiet).phones).toBe(0)
 })
 it('reverses in place during pickup, fitting or release and resumes without a jump', () => {
@@ -90,7 +90,7 @@ it('reverses in place during pickup, fitting or release and resumes without a ju
     const t = headsetDuration * phase
     const before = skeleton(a.frame(t, play))
     a.click(t)
-    expect(a.frame(t, quiet).phones).toBeCloseTo(phase)
+    expect(a.frame(t, { ...quiet, headphoneDelay: 0 }).phones).toBeCloseTo(phase)
     expect(a.frame(t + 30, quiet).phones).toBeLessThan(phase)
     const after = skeleton(a.frame(t + 60, play))
     expect(after.bandY).toBeCloseTo(before.bandY)
@@ -140,7 +140,9 @@ it('respects static, disabled and reduced motion settings', () => {
   expect(seated.phones).toBe(1)
   expect(skeleton(seated).reach).toBe(0)
   expect(seated).toEqual(a.frame(46000, still))
-  expect(a.frame(47000, { ...quiet, intensity: 0 }).phones).toBe(0)
+  expect(a.frame(47000, { ...quiet, intensity: 0 }).phones).toBe(1)
+  expect(a.removalTime).toBe(55000)
+  expect(a.frame(55000, { ...quiet, intensity: 0 }).phones).toBe(0)
 })
 it('uses fresh low bins for bobbing even without a spectrum component', () => {
   const preferences = { spectrum: false, mascot: true, reactive: true, intensity: 100 }
