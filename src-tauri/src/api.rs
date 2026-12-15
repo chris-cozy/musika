@@ -19,6 +19,7 @@ pub struct Session {
     pub client: Client,
     auth: Login,
     pub profile: String,
+    pub discovery: std::sync::Arc<crate::catalog::Profile>,
 }
 fn credential(service: &str) -> Result<keyring::Entry> {
     keyring::Entry::new(service, "navidrome")
@@ -80,6 +81,7 @@ impl Session {
             client,
             auth,
             profile,
+            discovery: Default::default(),
         })
     }
     pub fn url(&self, endpoint: &str) -> Url {
@@ -218,14 +220,18 @@ pub async fn connect(
         }
     }
     let url = session.auth.server.clone();
-    *state.session.write().unwrap() = Some(session.clone());
+    if let Some(old) = state.session.write().unwrap().replace(session.clone()) {
+        old.discovery.stop();
+    }
     state.send(Message::Session(Some(session)))?;
     Ok(Some(url))
 }
 #[tauri::command]
 pub async fn disconnect(state: State<'_, Backend>) -> Result<()> {
     let _guard = state.connecting.lock().await;
-    *state.session.write().unwrap() = None;
+    if let Some(old) = state.session.write().unwrap().take() {
+        old.discovery.stop();
+    }
     state.send(Message::Session(None))?;
     forget(&state.service)
 }

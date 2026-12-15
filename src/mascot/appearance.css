@@ -1,0 +1,58 @@
+/* The original palette is baked into the source portrait. Tint the hard
+   shells independently from the dark pads and the white speculars. */
+[data-headphones]:not([data-headphones='lilac']) {
+  --mika-edge: color-mix(in srgb, var(--shell) 44%, #252036);
+  --mika-mid: color-mix(in srgb, var(--shell) 78%, #39334b);
+  --mika-soft: color-mix(in srgb, var(--shell) 71%, white);
+  --mika-light: color-mix(in srgb, var(--shell) 28%, white);
+}
+[data-headphones]:not([data-headphones='lilac']) .shell-edge {
+  stop-color: var(--mika-edge);
+}
+[data-headphones]:not([data-headphones='lilac']) .shell-mid {
+  stop-color: var(--mika-mid);
+}
+[data-headphones]:not([data-headphones='lilac']) .shell-base {
+  stop-color: var(--shell);
+}
+[data-headphones]:not([data-headphones='lilac']) .shell-soft {
+  stop-color: var(--mika-soft);
+}
+[data-headphones]:not([data-headphones='lilac']) .shell-light {
+  stop-color: var(--mika-light);
+}
+
+[data-outfit='hoodie'] {
+  --fabric: #393745;
+  --hem: #292836;
+  --seam: #1d1b2e;
+  --fold: #232032;
+  --thread: #646172;
+}
+[data-outfit='knit'] {
+  --fabric: #b8a6b0;
+  --hem: #a08c9f;
+  --seam: #6d566d;
+  --fold: #826e87;
+  --thread: #f7e5da;
+}
+.mika-knit,
+.mika-hoodie,
+.mika-sleeve {
+  display: none;
+}
+[data-outfit='knit'] .mika-knit,
+[data-outfit='hoodie'] .mika-hoodie,
+:is([data-outfit='knit'], [data-outfit='hoodie']) .mika-sleeve {
+  display: inline;
+}
+:is([data-outfit='knit'], [data-outfit='hoodie']) .mika-original {
+  display: none;
+}
+:is([data-outfit='knit'], [data-outfit='hoodie']) [data-part^='upper'] {
+  fill: url(#m-fabric);
+  stroke: var(--seam);
+}
+:is([data-outfit='knit'], [data-outfit='hoodie']) [data-part^='inner'] {
+  fill: var(--fold);
+}

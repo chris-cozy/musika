@@ -5,6 +5,7 @@ import {
   AudioLines,
   Disc3,
   Heart,
+  Bookmark,
   Music2,
   Users,
   Settings,
@@ -24,6 +25,8 @@ import {
 import { wallpaperStyle } from './wallpaper'
 import { Player, Now } from './Player'
 import { Library } from './Library'
+import { SearchResults, Wishlist } from './DiscoveryViews'
+import { useDiscovery } from './discovery'
 import { Dialogs } from './Dialogs'
 import { Icon, Loader } from './widgets'
 import {
@@ -46,6 +49,7 @@ import './styles.css'
 import './controls.css'
 import './listening.css'
 import './playlists.css'
+import './discovery.css'
 import { listDrop, createList } from './playlistActions'
 
 function Clock() {
@@ -57,6 +61,7 @@ function Clock() {
   return <time>{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
 }
 function Top() {
+  const discover = useDiscovery((s) => s.enabled)
   const server = useApp((s) => s.server),
     online = useApp((s) => s.connected),
     q = useApp((s) => s.query),
@@ -137,8 +142,8 @@ function Top() {
         <Search size={17} />
         <input
           ref={input}
-          aria-label="Search library"
-          placeholder="Search library"
+          aria-label={discover ? 'Search library and MusicBrainz' : 'Search library'}
+          placeholder={discover ? 'Search music' : 'Search library'}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
@@ -194,6 +199,7 @@ const sections = [
   ['Artists', Users],
   ['Tracks', Music2],
   ['Favorites', Heart],
+  ['Wishlist', Bookmark],
   ['History', History],
 ] as const
 function Sidebar({ toggle }: { toggle: () => void }) {
@@ -294,6 +300,8 @@ function Sidebar({ toggle }: { toggle: () => void }) {
   )
 }
 export function App() {
+  const view = useApp((s) => s.view)
+  const catalogKey = useDiscovery((s) => s.token + s.enabled)
   const prefs = useApp((s) => s.style),
     paper = useApp((s) => s.wallpaper),
     busy = useApp((s) => s.booting),
@@ -327,7 +335,16 @@ export function App() {
           <Sidebar toggle={() => setRail((v) => !v)} />
           <div className="center">
             <div className="browse-layer" inert={focus} aria-hidden={focus}>
-              <Library />
+              {view.name === 'Search' ? (
+                <SearchResults
+                  key={catalogKey + ':' + view.query + ':' + view.catalogArtist}
+                  view={view}
+                />
+              ) : view.name === 'Wishlist' ? (
+                <Wishlist />
+              ) : (
+                <Library />
+              )}
               <Icon label="Toggle now playing" className="right-toggle" click={() => hide(!right)}>
                 <PanelRight size={16} />
               </Icon>

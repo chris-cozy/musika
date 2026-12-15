@@ -1,6 +1,15 @@
 import { it, expect } from 'vitest'
-import { Animator, bass, pose, needsSpectrum, wakeDuration, type Input, type Mode } from './motion'
-import { rig } from './rig'
+import {
+  Animator,
+  bass,
+  pose,
+  needsSpectrum,
+  headsetDuration,
+  wakeDuration,
+  type Input,
+  type Mode,
+} from './motion'
+import { rig, skeleton } from './rig'
 import source from './musika.svg?raw'
 const quiet: Input = {
   playing: false,
@@ -57,18 +66,37 @@ it('waits 30 seconds after playback and defers boredom during buffering', () => 
   expect(a.frame(60300, { ...play, loading: true }).mode).toBe('idle')
   expect(a.frame(60800, play).mode).toBe('listening')
 })
-it('puts on headphones smoothly, keeps them during a seek and reverses on pause', () => {
-  const a = new Animator()
-  a.frame(0, quiet)
-  a.frame(100, play)
-  const mid = a.frame(400, play).phones
-  expect(mid).toBeGreaterThan(0)
-  expect(mid).toBeLessThan(1)
-  expect(a.frame(920, play).phones).toBe(1)
-  expect(a.frame(1050, { ...play, loading: true }).phones).toBe(1)
-  a.frame(1100, quiet)
-  expect(a.frame(1490, quiet).phones).toBeLessThan(1)
-  expect(a.frame(1900, quiet).phones).toBe(0)
+it('holds the cups, blinks under the band and seats them before releasing', () => {
+  const a = new Animator(() => 0.16)
+  const at = (phase: number) => a.frame(phase * headsetDuration, play)
+  expect(at(0).phones).toBe(0)
+  const pickup = at(0.26)
+  expect(pickup.up).toBeGreaterThan(0)
+  expect(skeleton(pickup).bandY).toBeGreaterThan(100)
+  const lift = at(0.41)
+  expect(lift.shut).toBe(1)
+  expect(skeleton(lift).reach).toBe(1)
+  expect(skeleton(at(0.69))).toMatchObject({ bandY: 0, reach: 1, extension: 0 })
+  expect(skeleton(at(0.85)).reach).toBeCloseTo(0.5)
+  expect(at(1).phones).toBe(1)
+  expect(a.frame(headsetDuration + 50, { ...play, loading: true }).phones).toBe(1)
+  a.frame(headsetDuration + 60, { ...quiet, headphoneDelay: 0 })
+  expect(a.frame(2 * headsetDuration + 60, quiet).phones).toBe(0)
+})
+it('reverses in place during pickup, fitting or release and resumes without a jump', () => {
+  for (const phase of [0.16, 0.41, 0.58, 0.84]) {
+    const a = new Animator()
+    a.frame(0, play)
+    const t = headsetDuration * phase
+    const before = skeleton(a.frame(t, play))
+    a.click(t)
+    expect(a.frame(t, { ...quiet, headphoneDelay: 0 }).phones).toBeCloseTo(phase)
+    expect(a.frame(t + 30, quiet).phones).toBeLessThan(phase)
+    const after = skeleton(a.frame(t + 60, play))
+    expect(after.bandY).toBeCloseTo(before.bandY)
+    expect(after.extension).toBeCloseTo(before.extension)
+    expect(a.frame(t + headsetDuration, play).phones).toBe(1)
+  }
 })
 it('cycles through all variants without immediate repeats even across bags', () => {
   for (const mode of modes) {
@@ -108,8 +136,13 @@ it('respects static, disabled and reduced motion settings', () => {
   expect(a.frame(50, { ...quiet, reactions: false }).mode).toBe('idle')
   expect(a.frame(40000, { ...quiet, idle: false }).mode).toBe('idle')
   const still = { ...play, reduced: true }
-  expect(a.frame(45000, still)).toEqual(a.frame(46000, still))
-  expect(a.frame(47000, { ...quiet, intensity: 0 }).phones).toBe(0)
+  const seated = a.frame(45000, still)
+  expect(seated.phones).toBe(1)
+  expect(skeleton(seated).reach).toBe(0)
+  expect(seated).toEqual(a.frame(46000, still))
+  expect(a.frame(47000, { ...quiet, intensity: 0 }).phones).toBe(1)
+  expect(a.removalTime).toBe(55000)
+  expect(a.frame(55000, { ...quiet, intensity: 0 }).phones).toBe(0)
 })
 it('uses fresh low bins for bobbing even without a spectrum component', () => {
   const preferences = { spectrum: false, mascot: true, reactive: true, intensity: 100 }
@@ -171,9 +204,12 @@ it('waits for actual playback then raises the headset after the yawn', () => {
   expect(stretch.phones).toBe(0)
   expect(a.frame(309410, play).glimmer).toBeGreaterThan(0.8)
   const grip = a.frame(309840, play)
-  expect(grip.phones).toBeGreaterThan(0.3)
-  expect(grip.phones).toBeLessThan(0.7)
-  expect(a.frame(310400, play)).toMatchObject({ mode: 'listening', phones: 1 })
+  expect(skeleton(grip).reach).toBe(1)
+  expect(skeleton(grip).bandY).toBeGreaterThan(100)
+  const listening = a.frame(310400, play)
+  expect(listening.mode).toBe('listening')
+  expect(skeleton(listening)).toMatchObject({ bandY: 0, reach: 1 })
+  expect(a.frame(310900, play).phones).toBe(1)
 })
 it('recovers from buffering and pausing during wake-up without a second wake', () => {
   const a = new Animator()

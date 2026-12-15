@@ -113,6 +113,34 @@ form input:not([type='checkbox']) {
   color: var(--accent);
   border: 1px solid var(--edge);
 }
+.mika-style {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 3px 12px 8px;
+  margin: 14px 0;
+  min-width: 0;
+}
+.mika-style legend {
+  color: var(--accent);
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mika-style select {
+  width: 146px;
+}
+.mika-color {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.mika-color span {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid #fff5;
+}
 .option small {
   width: 38px;
   text-align: right;

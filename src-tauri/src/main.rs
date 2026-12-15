@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod api;
 mod audio;
+mod catalog;
 mod lyrics;
 mod mika;
 mod player;
 mod playlists;
 mod queue;
+mod rhythm;
 use api::{Result, Session};
 use player::Message;
 use queue::{Action, Queue};
@@ -49,7 +51,12 @@ impl Backend {
     }
 }
 #[tauri::command]
-fn control(state: State<'_, Backend>, action: Action) -> Result<()> {
+fn control(window: tauri::WebviewWindow, state: State<'_, Backend>, action: Action) -> Result<()> {
+    if window.label() == "mika"
+        && !matches!(action, Action::Previous | Action::Toggle | Action::Next)
+    {
+        return Err("Unsupported companion control.".into());
+    }
     state.current()?;
     state.send(Message::Action(action))
 }
@@ -57,7 +64,7 @@ fn control(state: State<'_, Backend>, action: Action) -> Result<()> {
 fn subscribe(
     window: tauri::WebviewWindow,
     state: State<'_, Backend>,
-    channel: Channel<Vec<f32>>,
+    channel: Channel<audio::SpectrumFrame>,
 ) -> Result<()> {
     let listener = if window.label() == "mika" {
         &state.spectrum.mika
@@ -73,22 +80,18 @@ fn preferences(
     state: State<'_, Backend>,
     background: bool,
     spectrum: bool,
+    motion: bool,
 ) {
-    if window.label() == "mika" {
-        state
-            .spectrum
-            .mika
-            .enabled
-            .store(spectrum, Ordering::Relaxed);
+    let listener = if window.label() == "mika" {
+        &state.spectrum.mika
     } else {
-        state
-            .spectrum
-            .main
-            .enabled
-            .store(spectrum, Ordering::Relaxed);
         state.background.store(background, Ordering::Relaxed);
-    }
+        &state.spectrum.main
+    };
+    listener.motion.store(motion, Ordering::Relaxed);
+    listener.enabled.store(spectrum, Ordering::Relaxed);
 }
+
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -173,6 +176,12 @@ fn main() {
             api::connect,
             api::disconnect,
             api::library,
+            catalog::wishlist,
+            catalog::search_catalog,
+            catalog::artwork::catalog_artwork,
+            catalog::cancel_catalog,
+            catalog::check_library,
+            catalog::open_musicbrainz,
             playlists::mutate_playlist,
             lyrics::lyrics,
             api::artwork,
@@ -181,6 +190,7 @@ fn main() {
             mika::configure_mika,
             mika::mika_ready,
             mika::touch_mika,
+            mika::mika_state,
             mika::nearby_cursor,
             mika::open_musika,
             preferences
@@ -189,6 +199,7 @@ fn main() {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             app.manage(mika::Companion::new(&dir));
+            app.manage(catalog::Service::new(&app.config().identifier)?);
             let (tx, rx) = mpsc::channel();
             let spectrum = audio::Spectrum::new();
             app.manage(Backend {

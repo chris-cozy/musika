@@ -7,6 +7,8 @@ const http = require('node:http'),
 const { setTimeout: sleep } = require('node:timers/promises')
 
 const crypto = require('crypto')
+const companion = process.argv.includes('--companion') ? require('./companion-smoke.cjs') : null
+const discovery = process.argv.includes('--discovery') ? require('./discovery-smoke.cjs') : null
 const requests = [],
   writes = [],
   covers = []
@@ -116,6 +118,8 @@ const api = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost'),
     q = u.searchParams,
     name = u.pathname.slice(6).split('.')[0]
+  if (discovery && u.pathname.startsWith('/ws/2/')) return discovery.catalog(req, res, u)
+  if (discovery && !u.pathname.startsWith('/rest/')) return discovery.artwork(req, res, u, covers)
   requests.push(name)
   const respond = (body = {}) => {
     res.setHeader('Content-Type', 'application/json')
@@ -133,6 +137,10 @@ const api = http.createServer(async (req, res) => {
             .digest('hex') &&
         !q.has('apiKey')
   if (!valid) return fail(40)
+  if (discovery && ['search3', 'getAlbum'].includes(name))
+    return discovery.library({name,q,respond,fail,tracks,albums})
+  if (companion)
+    return companion.respond({ req, res, name, q, respond, covers, album: albums[0], tracks })
   if (req.method === 'POST') {
     assert.ok(req.headers['content-type'].includes('form-urlencoded'))
     let body = ''
@@ -199,7 +207,9 @@ assert.ok(
   bytes.includes('app.musika.testing02') && !bytes.includes('app.musika.desktop'),
   'Build the QA configuration first.',
 )
-const output = path.resolve(process.env.QA_OUTPUT || 'output/playlists')
+const output = path.resolve(
+  process.env.QA_OUTPUT || (companion ? 'output/companion' : discovery ? 'output/discovery' : 'output/playlists'),
+)
 fs.mkdirSync(output, { recursive: true })
 process.chdir(output)
 
@@ -207,7 +217,9 @@ const opts = {
   windowsHide: true,
   env: {
     ...process.env,
-    WEBVIEW2_USER_DATA_FOLDER: path.resolve('test-webview-' + process.pid),
+    // Windows can reuse PIDs immediately after a failed run. Never reuse
+    // that profile's companion visibility or cached appearance settings.
+    WEBVIEW2_USER_DATA_FOLDER: fs.mkdtempSync(path.resolve('test-webview-')),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
       '--remote-debugging-port=19473 --remote-debugging-address=127.0.0.1',
   },
@@ -222,6 +234,7 @@ async function run() {
   await new Promise((resolve) => portCheck.close(resolve))
   await new Promise((resolve) => api.listen(0, '127.0.0.1', resolve))
   const url = 'http://127.0.0.1:' + api.address().port
+  if (discovery) opts.env.MUSIKA_QA_CATALOG_PORT = String(api.address().port)
   child = spawn(exe, [], opts)
   console.log('started', child.pid)
   child.on('exit', (code) => console.log('app exit', code))
@@ -272,9 +285,11 @@ async function run() {
     })
   })
   covers.push(...artwork.map((x) => Buffer.from(x, 'base64')))
-  await btn('Create playlist').click()
-  await page.locator('input[type=url]').waitFor()
-  await btn('Close dialog').click()
+  if (!companion) {
+    await btn('Create playlist').click()
+    await page.locator('input[type=url]').waitFor()
+    await btn('Close dialog').click()
+  }
   console.log('Native preview ready', page.url())
   async function login() {
     await btn('Connect').click()
@@ -289,6 +304,8 @@ async function run() {
     await form.locator('button[type=submit],.submit').first().click()
     await page.getByTitle('Afterglow · Pale Coast').waitFor()
   }
+  if (companion) return companion.run({ page, browser, btn, login, tracks })
+  if (discovery) return discovery.run({ page, btn, login, password: () => { auth = 'pass' }, key: () => { auth = 'key' } })
   await login()
   const side = (name) => page.locator('.lists').getByRole('button', { name, exact: true })
   const goto = async (name) => {
@@ -569,7 +586,10 @@ run()
     if (page)
       try {
         console.log((await page.locator('body').innerText({ timeout: 2000 })).slice(-600))
-        await page.screenshot({ path: 'playlist-failure.png', timeout: 4000 })
+        await page.screenshot({
+          path: companion ? 'main-failure.png' : 'playlist-failure.png',
+          timeout: 4000,
+        })
       } catch {}
     process.exitCode = 1
   })

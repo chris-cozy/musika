@@ -1,4 +1,6 @@
+import { expressiveness, removalDelays, type Expression } from './mascot/personality'
 import { sleepOptions } from './mascot/motion'
+import { outfits, colors, type Outfit, type HeadphoneColor } from './mascot/appearance'
 import { useEffect, useRef, useState } from 'react'
 import { parseHex } from './wallpaper'
 import {
@@ -11,7 +13,19 @@ import {
   Server,
   Check,
 } from 'lucide-react'
-import { customize, defaults, desktop, login, logout, set, useApp, wallpaper, mac } from './store'
+import {
+  customize,
+  defaults,
+  desktop,
+  login,
+  logout,
+  set,
+  useApp,
+  wallpaper,
+  mac,
+  notify,
+} from './store'
+import { changeBook, useDiscovery } from './discovery'
 import { Icon, Loader } from './widgets'
 import { PlaylistDialog } from './PlaylistUI'
 import { dismissList, useLists } from './playlistActions'
@@ -230,6 +244,7 @@ function WallpaperSettings() {
 }
 
 function Settings() {
+  const { enabled, token, error } = useDiscovery()
   const style = useApp((s) => s.style),
     server = useApp((s) => s.server)
   const slide = (
@@ -261,7 +276,11 @@ function Settings() {
       | 'reactions'
       | 'reactive'
       | 'companion'
-      | 'followEyes',
+      | 'followEyes'
+      | 'beatSync'
+      | 'headPats'
+      | 'dragReactions'
+      | 'contextual',
   ) => (
     <label className="option">
       {label}
@@ -291,6 +310,26 @@ function Settings() {
           </button>
         )}
       </div>
+      <h3>Search</h3>
+      <label className="option">
+        Include MusicBrainz results
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={!token}
+          onChange={(e) =>
+            void changeBook({ type: 'enable', enabled: e.target.checked }).catch((e) =>
+              notify(String(e)),
+            )
+          }
+        />
+      </label>
+      <p>
+        {error ||
+          (server
+            ? 'After you pause typing, Musika sends search terms to MusicBrainz. Covers load from the Cover Art Archive and are cached on this device. Your library and login stay private.'
+            : 'Try discovery with fictional results. Preview searches and wishes stay in this session.')}
+      </p>
       <h3>Appearance</h3>
       <WallpaperSettings />
       {style.wallpaperMode === 'image' && slide('Background tint', 'tint', 0, 95)}
@@ -330,11 +369,99 @@ function Settings() {
       )}
       {(style.mascot || style.companion) && (
         <>
+          <fieldset className="mika-style">
+            <legend>Appearance</legend>
+            <label className="option">
+              Outfit
+              <select
+                className="mika-delay"
+                value={style.mikaOutfit}
+                onChange={(e) => customize({ mikaOutfit: e.target.value as Outfit })}
+              >
+                {Object.entries(outfits).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="option">
+              Headphone color
+              <span className="mika-color">
+                <span
+                  style={{
+                    backgroundColor:
+                      style.headphoneColor === 'accent'
+                        ? style.accent
+                        : colors[style.headphoneColor],
+                  }}
+                />
+                <select
+                  className="mika-delay"
+                  value={style.headphoneColor}
+                  onChange={(e) => customize({ headphoneColor: e.target.value as HeadphoneColor })}
+                >
+                  <option value="lilac">Original lilac</option>
+                  <option value="accent">Follow accent</option>
+                  {Object.keys(colors)
+                    .filter((x) => x !== 'lilac')
+                    .map((x) => (
+                      <option key={x} value={x}>
+                        {x[0].toUpperCase() + x.slice(1)}
+                      </option>
+                    ))}
+                </select>
+              </span>
+            </label>
+          </fieldset>
           {check('Follow nearby cursor', 'followEyes')}
           {check('Audio-reactive movement', 'reactive')}
+          {style.reactive && check('Beat synchronization', 'beatSync')}
           {slide('Animation intensity', 'intensity', 0, 160)}
           {check('Idle animations', 'idle')}
           {check('Click reactions', 'reactions')}
+          {check('Head pats', 'headPats')}
+          {desktop && check('Drag reactions', 'dragReactions')}
+          {check('Contextual reactions', 'contextual')}
+          <label className="option">
+            Personality
+            <select
+              className="mika-delay"
+              value={style.expressiveness}
+              onChange={(e) => customize({ expressiveness: e.target.value as Expression })}
+            >
+              {expressiveness.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label className="option">
+            Headphone pause delay
+            <select
+              className="mika-delay"
+              value={style.headphoneDelay}
+              onChange={(e) => customize({ headphoneDelay: Number(e.target.value) })}
+            >
+              {removalDelays.map((x) => (
+                <option key={x} value={x}>
+                  {x ? 'After ' + x + ' seconds' : 'Immediately'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="option">
+            After pause delay
+            <select
+              className="mika-delay"
+              value={style.headphoneRest}
+              onChange={(e) =>
+                customize({ headphoneRest: e.target.value === 'neck' ? 'neck' : 'away' })
+              }
+            >
+              <option value="neck">Rest around neck</option>
+              <option value="away">Put away</option>
+            </select>
+          </label>
           <label className="option">
             Sleep after
             <select

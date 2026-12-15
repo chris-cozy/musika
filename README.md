@@ -46,9 +46,10 @@ Musika opens with a silent demo library so you can explore without signing in. T
 ## Listen and organize
 
 - **Library** · Search albums, artists and tracks, sync favorites, and switch between covers and compact rows.
+- **[Search and wishlist](docs/configuration.md#search-and-wishlist)** · Turn on MusicBrainz in Settings to find music outside your library without an API key. If MusicBrainz is unavailable, you can still search Navidrome and retry the missing results. Bookmark songs and album editions to see which tracks you still need. Musika caches covers locally for offline viewing.
 - **Now Playing** · Follow synchronized lyrics supplied by your server. Click a timed line to seek, or browse the queue when lyrics are unavailable.
 - **Playlists** · Drag albums or selected tracks onto a playlist, reorder entries, or save the current queue in its displayed order.
-- **Playback** · Stream the original audio with server transcoding as a fallback. Use media keys, shuffle and repeat. Musika restores the last queue paused.
+- **Playback** · Stream the original audio with server transcoding as a fallback. Switch your system audio output during playback. Use media keys, shuffle and repeat. Musika restores the last queue paused.
 - **Appearance** · Choose a wallpaper or solid color, set the accent and panel opacity, and adjust the audio spectrum.
 
 | Now Playing | Playlist editor | Appearance |
@@ -61,13 +62,21 @@ The screenshots use fictional library data. Select an image for a closer look.
 
 <img align="right" src="docs/images/mika.webp" alt="Mika wakes up, rubs her eyes and covers a yawn" width="152">
 
-Mika is Musika's optional, silent companion. She puts on her headphones when playback starts, moves with the bass and eventually dozes off when the music stops. Click her to wake her up.
+Mika is Musika's optional, silent companion. She lifts her headphones into place, nods more deeply as the music builds, and sways gently through quieter passages. By default, she waits eight seconds after you pause, then lowers her headphones around her neck. Resume playback and she'll lift them back onto her ears.
 
-Turn on **Settings → Mika → Desktop companion** to give her a small, draggable window of her own. Her sidebar portrait, cursor tracking, motion intensity and sleep timer are independently configurable. She respects reduced motion.
+Open **Settings → Mika → Appearance** to switch between her original black top, charcoal hoodie and knit sweater. Keep her lilac headphones, pick a Catppuccin color or have them follow your accent. Both portraits update together.
+
+Move the pointer gently back and forth over her hair to give her a pat. A few quick clicks might earn a pout. Try marking the current song as a favorite, or let her doze off and click to wake her. Both portraits share the same mood while Musika is running.
+
+Turn on **Settings → Mika → Desktop companion** to keep the current song on your desktop. Drag Mika or the song card to move her. Hover or press **Tab** in her window to skip tracks, pause or resume, reopen Musika or hide the companion. Playback controls work even when Musika is tucked away in the tray or menu bar.
 
 [Customize Mika](docs/configuration.md#mika) · [Explore the artwork](ARTWORK.md)
 
 <br clear="right">
+
+| Current song | Controls on hover or keyboard focus |
+| :---: | :---: |
+| ![Mika with the artwork, title and artist of Low Tide](docs/images/companion.png) | ![Mika with Open Musika, Previous, Pause, Next and Hide Mika buttons](docs/images/companion-hover.png) |
 
 ## Development
 

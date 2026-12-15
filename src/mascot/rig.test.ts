@@ -86,6 +86,116 @@ it('places both mirrored grips on the moving headset, and the single supporting 
     }
   }
 })
+it('carries an opaque headset with both hands from below the crop to the temples', () => {
+  const { draw, read } = fixture()
+  draw(neutral)
+  expect(read('phones', 'opacity')).toBe('0')
+  for (let i = 8; i <= 70; i++) {
+    // An interrupted pout must yield both hands to the headset.
+    const frame = { ...neutral, phones: i / 100, fold: 1 }
+    draw(frame)
+    const s = skeleton(frame)
+    expect(read('phones', 'opacity')).toBe('1')
+    expect(read('folded', 'opacity')).toBe('0')
+    if (i === 8) expect(s.bandY + 122 - 108 * s.bandHeight - 8.5).toBeGreaterThan(352)
+    if (i === 26) expect(read('phoneRim', 'opacity')).toBe('1')
+    for (const [id, arm] of [
+      ['R', s.right],
+      ['L', s.left],
+    ] as const) {
+      expect(read('grip' + id, 'opacity')).toBe('1')
+      expect(arm.amount).toBe(1)
+      // The middle fingertip at (+36, -85) stays on the cup as the wrist adjusts.
+      const x = arm.wrist.x + 36 + s.extension
+      const y = arm.wrist.y + s.lift - s.bandY - 85
+      expect(x).toBeGreaterThanOrEqual(70)
+      expect(x).toBeLessThanOrEqual(81)
+      expect(y).toBeGreaterThanOrEqual(120)
+      expect(y).toBeLessThanOrEqual(140)
+    }
+  }
+  draw({ ...neutral, phones: 1 })
+  expect(read('phoneRim', 'opacity')).toBe('0')
+  for (const side of ['L', 'R']) expect(read('raised' + side, 'opacity')).toBe('0')
+})
+
+it('anchors resting cups to shoulders and keeps both wrists on the rotating hinges', () => {
+  for (const tilt of [-14, 0, 14]) {
+    for (let i = -70; i <= 100; i++) {
+      const q = {
+        ...neutral,
+        tilt,
+        x: 5,
+        neck: true,
+        phones: Math.max(0, i / 100),
+        stow: Math.max(0, -i / 100),
+      }
+      const s = skeleton(q)
+      if (!i) {
+        for (const value of [s.reach, s.phoneTilt, s.phoneX, s.phoneY]) expect(value).toBeCloseTo(0)
+      }
+      if (s.reach !== 1) continue
+      for (const sign of [-1, 1]) {
+        const hand = sign === 1 ? s.right : s.left
+        const a = (hand.angle * Math.PI) / 180
+        const b = (sign * s.phoneTilt * Math.PI) / 180
+        const dx = -102 - s.extension,
+          dy = s.bandY - 89
+        expect(hand.wrist.x + 14 * Math.cos(a) + 88 * Math.sin(a)).toBeCloseTo(
+          160 + sign * s.phoneX + dx * Math.cos(b) - dy * Math.sin(b),
+        )
+        expect(hand.wrist.y + 14 * Math.sin(a) - 88 * Math.cos(a)).toBeCloseTo(
+          211 + s.phoneY + dy * Math.cos(b) + dx * Math.sin(b),
+        )
+      }
+    }
+  }
+})
+it('keeps rigid cups aligned with the flexing band through the entire lift', () => {
+  const { draw, read } = fixture()
+  for (let i = 0; i <= 80; i++) {
+    draw({ ...neutral, phones: i / 80 })
+    const band = read('phoneBand', 'transform')
+    const [sx, sy] = band
+      .match(/scale\(([^)]+)\)/)![1]
+      .split(' ')
+      .map(Number)
+    const lift = Number(read('phones', 'transform').match(/translate\(0 ([^)]+)\)/)![1])
+    // The crown at y=9 stays inside the crop even at the maximum 6-unit head lift.
+    expect(122 + (9 - 122) * sy + lift - 6).toBeGreaterThan(1)
+    for (const [side, hinge] of [
+      ['R', 58],
+      ['L', 262],
+    ] as const) {
+      const offset = read('phone' + side, 'transform')
+      expect(offset).toMatch(/^translate\([-\d.]+ 0\)$/)
+      const edge = hinge + Number(offset.slice(10).split(' ')[0])
+      expect(Math.abs(edge - (160 + (hinge - 160) * sx))).toBeLessThan(0.02)
+    }
+  }
+})
+
+it('keeps the seated cushions fixed to the head through a nod, a tilt and a still pose', () => {
+  const { draw, read } = fixture()
+  const scene = { mode: 'listening', variant: 1, start: 0, end: 5000 } as const
+  const headPoses = new Set<string>()
+  for (const still of [false, true]) {
+    for (const t of [800, 1450, 2100]) {
+      draw({
+        ...pose(scene, t, 1, 0.8, 0, still),
+        mode: scene.mode,
+        variant: scene.variant,
+        phones: 1,
+      })
+      headPoses.add(read('head', 'transform'))
+      for (const part of ['phones', 'phoneR', 'phoneL']) {
+        expect(read(part, 'transform')).toBe('translate(0 0)')
+      }
+    }
+  }
+  expect(headPoses.size).toBeGreaterThan(1)
+})
+
 it('shares the elbow anchor from the shoulder through the forearm and joins both wrist edges', () => {
   const { draw, read } = fixture()
   const frames = [
@@ -96,6 +206,15 @@ it('shares the elbow anchor from the shoulder through the forearm and joins both
       tilt: 12 * Math.sin(i),
     })),
     ...Array.from({ length: 21 }, (_, i) => ({ ...neutral, chin: i / 20, tilt: -14 })),
+    ...['adjustR', 'adjustL'].flatMap((side) =>
+      Array.from({ length: 21 }, (_, i) => ({
+        ...neutral,
+        phones: 1,
+        [side]: i / 20,
+        nudge: -3.6,
+        tilt: side === 'adjustR' ? -12 : 12,
+      })),
+    ),
   ]
   for (const f of frames) {
     draw(f)
@@ -205,6 +324,48 @@ function sampleGesture(
   return { ...pose(scene, t, 1, 0, 0), mode, variant, phones: 0 }
 }
 
+it('keeps each lash pair in the same mirrored contour as its lid through smiles and eye rubs', () => {
+  const group = source.split('<g data-part="shut"')[1].split('</g>')[0]
+  expect(group.match(/<path\b/g)).toHaveLength(2)
+  expect(group).toContain('data-part="lidR" transform="translate(320 0) scale(-1 1)"')
+  const { draw, read } = fixture()
+  const relaxed = { ...neutral, shut: 1 }
+  draw(relaxed)
+  const restingLid = read('lidL')
+  for (const happy of [0, 0.3, 0.5, 0.8, 1]) {
+    draw({ ...relaxed, happy })
+    expect(read('lidL')).toMatch(/^M[QC\d. ]+Z$/)
+    expect(read('lidR')).toBe(read('lidL'))
+  }
+  expect(read('lidL')).not.toBe(restingLid)
+  for (const rollR of [-1, 0, 1]) {
+    draw({ ...relaxed, rubR: 1, rollR })
+    expect(read('lidR')).toBe(restingLid)
+    expect(read('lidL')).not.toBe(restingLid)
+  }
+})
+
+it('hides the iris before bending the lid in either direction during a slow blink', () => {
+  const { draw, read } = fixture()
+  for (let i = 0; i <= 100; i++) {
+    const shut = i / 100
+    draw({ ...neutral, shut, happy: 0 })
+    const open = Number(read('eyes', 'opacity'))
+    const closed = Number(read('shut', 'opacity'))
+    expect(open + closed).toBeGreaterThanOrEqual(0.99)
+    if (open && closed) {
+      const lid = read('lidL')
+      draw({ ...neutral, shut, happy: 1 })
+      expect(read('lidL')).toBe(lid)
+    }
+  }
+  expect(read('eyes', 'opacity')).toBe('0')
+  expect(read('shut', 'opacity')).toBe('1')
+  draw(neutral)
+  expect(read('eyes', 'opacity')).toBe('1')
+  expect(read('shut', 'opacity')).toBe('0')
+})
+
 it('rubs each closed eye with a moving knuckle, together or in sequence', () => {
   const { draw, read } = fixture()
   for (const [v, at, right, left] of [
@@ -234,6 +395,47 @@ it('rubs each closed eye with a moving knuckle, together or in sequence', () => 
     expect(read(id, 'opacity')).toBe('0')
 })
 
+it('widens the lower lip with a smile and rounds it into a pout', () => {
+  const { draw, read } = fixture()
+  function outline(happy: number, puff: number) {
+    draw({ ...neutral, happy, puff })
+    const [width, height] = read('lowerLip', 'transform')
+      .match(/[\d.]+/g)!
+      .map(Number)
+    const [left, corner] = read('lip')
+      .match(/-?[\d.]+/g)!
+      .map(Number)
+    return { width, height, left, corner }
+  }
+  const resting = outline(0, 0)
+  const smiling = outline(1, 0)
+  const pouting = outline(0, 1)
+  expect(smiling.left).toBeLessThan(resting.left)
+  expect(smiling.corner).toBeLessThan(resting.corner)
+  expect(smiling.width).toBeGreaterThan(resting.width)
+  expect(smiling.height).toBeLessThan(resting.height)
+  expect(pouting.left).toBeGreaterThan(resting.left)
+  expect(pouting.corner).toBeGreaterThan(resting.corner)
+  expect(pouting.width).toBeLessThan(resting.width)
+  expect(pouting.height).toBeGreaterThan(resting.height)
+})
+
+it('blends the mouth contour continuously as the cheeks puff up', () => {
+  const { draw, read } = fixture()
+  let previous: number[] = []
+  for (let i = 0; i <= 100; i++) {
+    draw({ ...neutral, frown: 1, puff: i / 100 })
+    const points = read('lip')
+      .match(/-?[\d.]+/g)!
+      .map(Number)
+    if (previous.length) {
+      expect(points.length).toBe(previous.length)
+      expect(points.every((n, j) => Math.abs(n - previous[j]) < 0.1)).toBe(true)
+    }
+    previous = points
+  }
+})
+
 it.each(['bored', 'sleeping', 'waking'] as const)(
   'covers every %s yawn before opening the mouth',
   (mode) => {
@@ -246,12 +448,14 @@ it.each(['bored', 'sleeping', 'waking'] as const)(
         const active = (id: string) => Number(read(id, 'opacity')) > 0
         if (!active('yawn')) continue
         sawYawn = true
+        if (read('yawn', 'opacity') === '1') expect(active('closedMouth')).toBe(false)
         expect(gestures(f).cover).toBeGreaterThan(0.89)
         expect(['cupR', 'cupL', 'coverR', 'coverL'].filter(active)).toEqual([
           (v >= 2 ? 'cup' : 'cover') + (v % 2 ? 'L' : 'R'),
         ])
         draw({ ...f, phones: 0.5 })
         expect(active('yawn')).toBe(false)
+        expect(read('closedMouth', 'opacity')).toBe('1')
         expect(['cupR', 'cupL', 'coverR', 'coverL', 'rubR', 'rubL'].some(active)).toBe(false)
       }
       expect(sawYawn).toBe(true)
