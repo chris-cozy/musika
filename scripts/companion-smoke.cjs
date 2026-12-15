@@ -80,7 +80,7 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
   async function toggleCompanion() {
     await btn('Settings').click()
     await page.getByText('Desktop companion', { exact: true }).click()
-    await page.locator('.mika-delay').selectOption('1')
+    await page.getByRole('combobox', { name: 'Sleep after' }).selectOption('1')
     await btn('Close dialog').click()
   }
   await toggleCompanion()
@@ -102,6 +102,11 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
       .waitFor()
   const mode = (name, timeout = 9000) =>
     mika.locator('.mascot[data-mode=' + name + ']').waitFor({ timeout })
+  const reaction = async (kind) => {
+    for (const view of [mika, page])
+      await view.locator('.mascot[data-reaction=' + kind + ']').waitFor({ timeout: 3500 })
+  }
+  const state = () => mika.evaluate(() => window.__TAURI_INTERNALS__.invoke('mika_state'))
   const cover = mika.locator('.art img')
   const leave = async () => {
     await mika.mouse.move(-5, -5)
@@ -137,6 +142,26 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     }
     await mika.locator('.mascot').click()
     await mode('clicked')
+    await reaction('click')
+    await mika.locator('.mascot').click()
+    await mika.locator('.mascot').click()
+    await mika.waitForFunction(
+      async () => (await window.__TAURI_INTERNALS__.invoke('mika_state')).reaction?.level >= 3,
+    )
+    // Move the pointer in the portrait's own coordinates, including during a tilt.
+    for (const x of [105, 205, 105, 205]) {
+      const point = await mika.locator('[data-part=head]').evaluate((el, px) => {
+        const p = new DOMPoint(px, 60).matrixTransform(el.getScreenCTM())
+        return [p.x, p.y]
+      }, x)
+      await mika.mouse.move(...point, { steps: 4 })
+      await sleep(95)
+    }
+    await reaction('pat')
+    assert.ok((await state()).mood.annoyance < 0.2)
+    await sleep(310)
+    await shot('companion-pat')
+    console.log('Shared clicks, head pats and reconciliation passed')
     await login()
     await page.getByTitle('Afterglow · Pale Coast').click()
     await btn('Play all').click()
@@ -152,12 +177,20 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     await hover()
     assert.deepEqual(await mika.locator('.mascot').boundingBox(), bounds)
     await shot('companion-hover')
+    await page.locator('footer .heart').click()
+    await reaction('favorite')
+    assert.ok((await state()).mood.contentment > 0)
+    await sleep(600)
+    await shot('companion-favorite')
+    console.log('Shared favorite reaction passed')
     await btn('Close').click()
     await sleep(450)
     assert.equal(await visible('main'), false)
     await action('Pause').click()
     await title(0)
     await mode('idle')
+    const paused = await state()
+    assert.ok(paused.headset.removeAt - paused.now > 6000)
     await action('Play').click()
     await mode('listening')
     await action('Next').click()
@@ -280,6 +313,7 @@ exports.run = async ({ page, browser, btn, login, tracks }) => {
     await hover()
     await action('Play').click()
     await mode('waking')
+    assert.equal((await state()).shortNap, true)
     await mode('listening')
     await mika.keyboard.press('Escape')
     await page.waitForFunction(() => JSON.parse(localStorage['musika.style']).companion === false)
