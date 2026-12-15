@@ -58,17 +58,33 @@ Mika is Musika’s silent anime companion. She sits above Settings, including in
 - Drag Mika, her name or the song card to move the window. Musika remembers its position and keeps it within the available work area when you reopen it.
 - The card shows the cover, title and artist of the current track. It stays visible while paused or while Mika sleeps. Hover over a shortened title or artist for the full text. A spinner indicates buffering. An empty queue or a disconnected player shows Mika’s name instead.
 - Hover anywhere in the companion or press **Tab** while its window has focus to reveal the buttons. From left to right, the buttons open Musika, go back, play or pause, skip forward and hide Mika. Press Enter or Space to activate a focused button. **Previous** restarts the current song after three seconds of playback. Otherwise it goes back one track.
-- **Hide Mika** or **Escape** hides only the companion. With no track selected, the open and hide buttons appear beside her name. Clicking the portrait while she is awake triggers a two-to-four-second pout when click reactions are enabled. Dragging and using the player controls leave her expression alone.
+- **Hide Mika** or **Escape** hides only the companion. With no track selected, the open and hide buttons appear beside her name. Use the playback controls without triggering a click reaction.
 - Leave background playback enabled to keep Mika on the desktop when closing the player. Choose **Quit Musika** to close both windows. Musika remembers your desktop companion choice across launches.
-- **Sleep after** sets the length of silence before Mika nods off. Choose 1, 3, 5, 10, 15, 30 or 60 minutes, or **Never**. After 30 seconds without playback she can still get bored. While asleep she breathes slowly with closed eyes and drifting sleep marks. Nearby pointer movement alone will not disturb her.
-- Click or tap her, activate her button with Enter or Space, or drag the desktop companion to wake her. The first interaction wakes her even with click reactions off. She peeks, rubs one eye, both eyes or one after the other, then stretches and yawns into her hand. The full wake-up lasts 4.4 seconds. When a stream starts playing she wakes and puts on her headphones. Playback starts immediately. Buffering alone does not wake her.
+- **Sleep after** sets the length of silence before Mika nods off. Choose 1, 3, 5, 10, 15, 30 or 60 minutes, or **Never**. She can look bored after 30 seconds of silence. As the deadline approaches her blinks slow and her head starts to dip. With **Never** selected, she stays awake and skips the drowsy phase. While asleep she breathes slowly with closed eyes and drifting sleep marks. Nearby pointer movement alone will not disturb her.
+- Click or tap her, activate her button with Enter or Space, or drag the desktop companion to wake her. The first interaction wakes her even with click reactions off. She peeks, rubs one eye, both eyes or one after the other, then stretches and yawns into her hand. The full wake-up lasts 4.4 seconds. Waking her within the first 20 seconds of a nap can earn a sleepy scowl. When a stream starts playing she wakes and puts on her headphones. Playback starts immediately. Buffering alone does not wake her.
 - Mika varies the gesture between an open and a cupped hand on either side. Bored yawns, sleepy yawns and wake-up yawns each cycle through all four gestures in random order. The eye rubs cycle independently.
 - Both windows share the timer. Interacting with Mika resets it. Hiding either portrait does not reset it. Turning off idle animations gives her a still sleeping pose. Reduced motion or zero intensity makes waking instantaneous.
 - **Follow nearby cursor** starts on. Move the pointer near either portrait and her eyes follow until the pointer moves away. Blinks, yawns and closed-eye expressions take priority. The sidebar follows movement inside Musika. Desktop Mika can also see a small area around her window. Cursor locations are never saved or sent to Navidrome.
 
-Idle movements give way to bored gestures after 30 seconds without playback. When playback starts, Mika lifts her headphones with both hands and settles the cups over her ears. Pausing reverses the gesture, even partway through the lift. Each state has four variations, shuffled without immediate repeats. Headphones and playback follow the player even during a click reaction.
+### Personality and listening
 
-**Settings → Mika** also controls audio-reactive movement, animation intensity (0–160%, default 100%), idle animations and click reactions. Zero intensity and the system reduced-motion setting give static expressions and disable cursor tracking. Both portraits use the same preferences. You can disable the spectrum independently. Hiding a window stops its animation and cursor processing. When both windows are hidden, sampling stops and native playback continues.
+![Mika pouting, enjoying a head pat, adjusting an earcup and reacting to a favorite](images/mika-reactions.png)
+
+The sidebar and desktop share a clock and recent reactions. A pat on one portrait makes both smile. Gaze follows the pointer near each portrait. Mood fades naturally and clears on account change or exit. Musika stores your preferences locally and keeps interaction history and audio analysis in memory only.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Personality | Balanced | Choose Subtle for smaller gestures or Expressive for more movement. Animation intensity still controls overall movement from 0–160%. |
+| Beat synchronization | On | With **Audio-reactive movement** enabled, Mika follows a steady pulse. Turn beat sync off to keep her responsive to energy and accents alone. |
+| Remove headphones | After 8 seconds | Choose Immediately or a delay of 5, 8, 15 or 30 seconds. Resume before the delay expires to keep them on. Pausing during the lift reverses it. |
+| Head pats | On | Stroke back and forth across the top of her hair for about a second without pressing a button. Give her a moment between pats. This works with cursor following disabled. |
+| Click reactions | On | A click surprises her. Repeated clicks within four seconds can lead to puffed cheeks, crossed arms or a pout. A pat can cheer her up. |
+| Drag reactions | On | Desktop Mika leans against the direction of travel and bounces gently when set down. You can still move her with this turned off. |
+| Contextual reactions | On | Watch her glance down on a song change, smile when you successfully favorite the current song, or adjust an earcup during longer listening sessions. |
+
+Mika uses the same local audio analysis as the spectrum. A strong repeating pulse guides her nods. During quiet or irregular passages she falls back to slower swaying. You can hide the spectrum independently. Seeking and buffering leave seated headphones in place.
+
+Reduced motion or zero animation intensity gives static poses and disables pointer tracking. Hiding a window stops its animation and cursor processing. When both windows are hidden, audio analysis stops and native playback continues.
 
 ## Keyboard shortcuts
 
