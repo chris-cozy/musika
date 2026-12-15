@@ -8,8 +8,8 @@ use std::collections::VecDeque;
 pub struct RhythmFrame {
     // Two cycles preserve the direction of the slower, alternating sway.
     phase: f32,
-    period_ms: f32,
-    confidence: f32,
+    pub period_ms: f32,
+    pub confidence: f32,
     energy: f32,
     accent: f32,
     sustain: f32,
@@ -21,6 +21,7 @@ pub struct Tracker {
     last: Option<f32>,
     onset: Option<f32>,
     flux: f32,
+    bass: f32,
     intervals: VecDeque<f32>,
     frame: RhythmFrame,
 }
@@ -31,7 +32,7 @@ impl Tracker {
             return;
         };
         let interval = now - last;
-        if !(290.0..=1100.0).contains(&interval) {
+        if interval > 1100. {
             self.intervals.clear();
             self.frame.confidence *= 0.5;
             return;
@@ -104,10 +105,14 @@ impl Tracker {
         let dt = dt.clamp(1., 120.);
         let mut flux = 0.;
         let mut energy = 0.;
+        let mut bass = 0.;
         for (i, old) in self.previous.iter_mut().enumerate() {
             let v = (bands[2 * i] + bands[2 * i + 1]) * 0.5;
             flux += (v - *old).max(0.) * if i < 7 { 1.75 } else { 1. };
             energy += v * v;
+            if i < 7 {
+                bass += v / 7.;
+            }
             *old = v;
         }
         flux /= 31.;
@@ -129,7 +134,15 @@ impl Tracker {
                 self.intervals.clear();
             }
         }
-        let hit = flux > (self.flux * 2.3 + 0.025).max(0.055) && since >= 235.;
+        let rise = bass - self.bass;
+        self.bass += rise * (1. - (-dt / 170.).exp());
+        // A loud, dense background can mask a low-end attack in the average
+        // across 52 bands. Compare the bottom 14 bands with their own floor.
+        // Ignore subdivisions too short for the interval estimator *before*
+        // moving the onset timestamp, or they erase an otherwise stable lock.
+        let broadband = flux > (self.flux * 2.3 + 0.025).max(0.055);
+        let impact = rise > 0.1 && flux > 0.036;
+        let hit = since >= 290. && (impact || (broadband && (rise > 0.05 || flux > 0.12)));
         self.flux += (flux - self.flux) * (1. - (-dt / 510.).exp());
         if hit {
             self.frame.accent = (flux * 4.2).min(1.);
@@ -168,6 +181,17 @@ mod tests {
         }
         assert!(t.frame.confidence < 0.05 && t.frame.energy < 0.01);
     }
+    #[test]
+    fn short_subdivisions_do_not_restart_the_tempo_history() {
+        let mut t = Tracker::default();
+        for ms in (0..8000).step_by(25) {
+            let level = if ms % 250 == 0 { 0.85 } else { 0.31 };
+            t.update(ms as f32, &[level; 52]);
+        }
+        assert!((t.frame.period_ms - 500.).abs() < 10.);
+        assert!(t.frame.confidence > 0.9);
+    }
+
     #[test]
     fn irregular_transients_do_not_sustain_lock() {
         let mut tracker = Tracker::default();

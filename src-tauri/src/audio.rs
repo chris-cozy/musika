@@ -326,6 +326,44 @@ mod tests {
             .all(|x| *x > 0.));
     }
     #[test]
+    fn finds_low_impacts_over_a_continuous_noise_floor() {
+        let fft = FftPlanner::new().plan_fft_forward(N);
+        let mut work = vec![Complex::default(); N];
+        for rate in [44100, 48000, 96000] {
+            let mut tracker = Tracker::default();
+            let mut rng = 7u32;
+            let mut low = 0.;
+            let mut locked = 0;
+            let mut frames = 0;
+            for offset in (0..rate * 10).step_by(N) {
+                // Short low-pass noise bursts over uninterrupted broadband noise.
+                let mut samples = [0.; N];
+                for (i, sample) in samples.iter_mut().enumerate() {
+                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let noise = rng as i32 as f32 / i32::MAX as f32;
+                    low += (noise - low) * (700. / rate as f32);
+                    let ms = (offset + i as u32) * 1000 / rate;
+                    let burst = (1. - (ms % 400) as f32 / 105.).max(0.);
+                    *sample = 0.23 * noise + 3.5 * low * burst;
+                }
+                let ms = (offset + N as u32) as f32 * 1000. / rate as f32;
+                let bands = bins(&*fft, (samples, rate), &mut work);
+                let frame = tracker.update(ms, &bands);
+                if ms > 4500. {
+                    frames += 1;
+                    if (frame.period_ms - 400.).abs() < 35. && frame.confidence > 0.6 {
+                        locked += 1;
+                    }
+                }
+            }
+            assert!(
+                locked * 10 >= frames * 9,
+                "{rate}: locked {locked}/{frames}"
+            );
+        }
+    }
+
+    #[test]
     fn impulse_frames_reach_the_motion_channel_without_changing_spectrum_width() {
         for rate in [44100, 48000, 96000] {
             let fft = FftPlanner::new().plan_fft_forward(N);
