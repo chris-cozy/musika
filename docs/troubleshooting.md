@@ -10,13 +10,13 @@ Use the server's final base address, including its reverse proxy subpath. For ex
 
 ## The installer shows an unknown publisher
 
-The first Windows build is unsigned. Confirm you have the installer from the [official release](https://github.com/chris-cozy/musika/releases/tag/v0.5.2). In PowerShell in your download folder, run the following command and compare the result with the corresponding entry in `SHA256SUMS.txt`.
+The Windows installer from the [v0.6.0 release](https://github.com/chris-cozy/musika/releases/tag/v0.6.0) is unsigned. Open PowerShell in your download folder and run the following command.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Musika_0.5.2_x64-setup.exe
+(Get-FileHash -Algorithm SHA256 -LiteralPath .\Musika_0.6.0_x64-setup.exe).Hash
 ```
 
-If the values differ, discard the file. You can also [build from source](development.md).
+Compare the full hash with the entry for `Musika_0.6.0_x64-setup.exe` in [SHA256SUMS.txt](https://github.com/chris-cozy/musika/releases/download/v0.6.0/SHA256SUMS.txt). Uppercase and lowercase letters are equivalent. If the values differ, discard the file. You can also [build from source](development.md).
 
 ## The installer says Musika is running
 

@@ -4,7 +4,7 @@
 
 Install Node 22.18 or newer in the Node 22 line, npm, stable Rust 1.95 or newer, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. Windows builds use MSVC, the Windows SDK and WebView2. macOS builds use Xcode and the command line tools.
 
-Start in the root of your checkout. To use the exact source of the first public release, clone it with `git clone --branch v0.5.2 https://github.com/chris-cozy/musika.git` and enter `musika`.
+To build the published v0.6.0 release, extract the [source archive](https://github.com/chris-cozy/musika/releases/download/v0.6.0/Musika-0.6.0-source.zip) or run `git clone --branch v0.6.0 https://github.com/chris-cozy/musika.git`. Run the following commands from the directory containing `package.json`.
 
 ```sh
 npm ci
@@ -71,7 +71,7 @@ The transparent companion uses Tauri’s macOS private API feature. The Mac buil
 
 ### CI
 
-The GitHub Actions workflow runs manually or on a tag such as `v0.5.2`. It uploads Windows and universal macOS artifacts to the workflow run. Public releases are curated separately. A version tag must match the npm, Rust, Tauri and lockfile versions. Run the Windows QA configuration only for smoke testing. Release assets must use the production app identifier. The Mac job checks the app version, both executable architectures, signature and disk image integrity and preserves the app bundle in a zip.
+The GitHub Actions workflow runs manually or on a tag such as `v0.6.0`. It uploads Windows and universal macOS artifacts to the workflow run. Public releases are curated separately. A version tag must match the npm, Rust, Tauri and lockfile versions. Run the Windows QA configuration only for smoke testing. Release assets must use the production app identifier. The Mac job checks the app version, both executable architectures, signature and disk image integrity and preserves the app bundle in a zip.
 
 When launching **Actions → Desktop builds → Run workflow** on `main`, enable **Use an Intel Mac runner for the universal build** if Apple Silicon runners are busy. Both hosts build and check the same two architectures. Tag builds use the default Mac runner.
 

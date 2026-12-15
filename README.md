@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/chris-cozy/musika/releases/download/v0.5.2/Musika_0.5.2_x64-setup.exe">Download for Windows</a></strong> ·
+  <strong><a href="https://github.com/chris-cozy/musika/releases/download/v0.6.0/Musika_0.6.0_x64-setup.exe">Download for Windows x64</a></strong> ·
   <a href="docs/development.md#universal-macos-build">Build for macOS</a> ·
-  <a href="https://github.com/chris-cozy/musika/releases/tag/v0.5.2">Release notes</a> ·
+  <a href="https://github.com/chris-cozy/musika/releases/tag/v0.6.0">v0.6.0 release notes</a> ·
   <a href="docs/configuration.md">User guide</a>
 </p>
 
@@ -27,17 +27,19 @@
 
 Musika streams from your own Navidrome server. Browse by cover, build a playlist, or press **N** to put the current album and lyrics front and center. Playback runs in Rust and continues when you close the window to the tray or menu bar.
 
+**New in [v0.6.0](CHANGELOG.md)** · Search MusicBrainz alongside Navidrome, save missing songs and album editions to your wishlist, and control playback from Mika’s desktop song card.
+
 ## Install
 
 ### Windows
 
-1. Download the [v0.5.2 x64 installer](https://github.com/chris-cozy/musika/releases/download/v0.5.2/Musika_0.5.2_x64-setup.exe). This build is **unsigned**, so Windows may show an unknown publisher warning. [Checksums and source](https://github.com/chris-cozy/musika/releases/tag/v0.5.2) are available with the release.
-2. If you're updating, right-click the tray icon and choose **Quit Musika** first.
-3. Run the installer, then open **Musika** from the Start menu. The installer uses the Microsoft Edge WebView2 runtime.
+1. Download the [v0.6.0 x64 installer](https://github.com/chris-cozy/musika/releases/download/v0.6.0/Musika_0.6.0_x64-setup.exe). The installer is **unsigned**, so Windows may show an unknown publisher warning. [Verify your download](docs/troubleshooting.md#the-installer-shows-an-unknown-publisher) against the [SHA-256 checksums](https://github.com/chris-cozy/musika/releases/download/v0.6.0/SHA256SUMS.txt).
+2. If you're updating, right-click the tray icon and choose **Quit Musika**. Updating in place preserves your saved login, queue and preferences.
+3. Run the installer, then open **Musika** from the Start menu. Musika uses the Microsoft Edge WebView2 runtime.
 
 ### macOS
 
-The first public release provides [source-build instructions for Intel and Apple Silicon](docs/development.md#universal-macos-build). Build on a Mac with Xcode. The local build uses an ad-hoc signature. There is no signed and notarized Mac download for this release.
+Download the [v0.6.0 source archive](https://github.com/chris-cozy/musika/releases/download/v0.6.0/Musika-0.6.0-source.zip), extract it and follow the [universal build instructions](docs/development.md#universal-macos-build) on a Mac with Xcode. The local build supports Intel and Apple Silicon and uses an ad-hoc signature.
 
 ### Connect your library
 
@@ -46,10 +48,10 @@ Musika opens with a silent demo library so you can explore without signing in. T
 ## Listen and organize
 
 - **Library** · Search albums, artists and tracks, sync favorites, and switch between covers and compact rows.
-- **[Search and wishlist](docs/configuration.md#search-and-wishlist)** · Turn on MusicBrainz in Settings to find music outside your library without an API key. If MusicBrainz is unavailable, you can still search Navidrome and retry the missing results. Bookmark songs and album editions to see which tracks you still need. Musika caches covers locally for offline viewing.
+- **[Search and wishlist](docs/configuration.md#search-and-wishlist)** · Searches stay on your Navidrome server by default. Turn on **Settings → Search → Include MusicBrainz results** to search the public catalog without an API key. A cloud marks music missing from your library. Save songs or album editions, then expand a saved album to see which tracks you still need.
 - **Now Playing** · Follow synchronized lyrics supplied by your server. Click a timed line to seek, or browse the queue when lyrics are unavailable.
 - **Playlists** · Drag albums or selected tracks onto a playlist, reorder entries, or save the current queue in its displayed order.
-- **Playback** · Stream the original audio with server transcoding as a fallback. Switch your system audio output during playback. Use media keys, shuffle and repeat. Musika restores the last queue paused.
+- **Playback** · Stream the original audio with server transcoding as a fallback. Playback follows your system’s default output when you switch between speakers and headphones. Use media keys, shuffle and repeat. Musika restores the last queue paused.
 - **Appearance** · Choose a wallpaper or solid color, set the accent and panel opacity, and adjust the audio spectrum.
 
 | Now Playing | Playlist editor | Appearance |

@@ -1,12 +1,20 @@
 # Changelog
 
-## 0.6.0 · Unreleased
+## [0.6.0](https://github.com/chris-cozy/musika/releases/tag/v0.6.0) · December 15, 2026
 
-- Search MusicBrainz alongside Navidrome by enabling **Include MusicBrainz results** in Settings. A cloud marks music missing from your library.
-- Search shows a single notice when MusicBrainz reports a temporary outage (503) or limits requests (429). **Retry** reloads only the affected sections.
-- Save songs and album editions to a private, per-account wishlist. Expand albums to see missing tracks. Opening or refreshing the wishlist removes confirmed matches automatically.
+### Search and wishlist
+
+- Search stays on Navidrome by default. Enable **Settings → Search → Include MusicBrainz results** to search both catalogs by title or artist. A cloud marks music missing from your library.
+- Save songs and album editions to a private, per-account wishlist. Expand albums to see missing tracks. Opening or refreshing the wishlist removes matched songs and complete albums automatically. Partial albums stay on the list.
 - See cover art for missing songs and albums in search and the wishlist. Musika caches covers locally and keeps the familiar icons when artwork is unavailable.
+- Search shows a single notice when MusicBrainz reports a temporary outage (503) or limits requests (429). Navidrome results stay visible. **Retry** reloads only the affected sections.
 - Fixed search paging that could skip results when Navidrome returned several types of matches together.
+
+### Desktop companion and playback
+
+- Mika’s desktop song card shows the current track and cover art. Hover or press **Tab** in the companion window to pause, resume or skip tracks while the main window is hidden.
+- Choose Mika’s outfit and headphone color in **Settings → Mika → Appearance**. Both portraits share your choices and react together.
+- Playback follows changes to your system’s default audio output, including switches between headphones and speakers.
 
 ## [0.5.2](https://github.com/chris-cozy/musika/releases/tag/v0.5.2) · First public release
 
