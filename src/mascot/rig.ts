@@ -26,6 +26,22 @@ function ease(t: number) {
 export const wristRadius = 12
 const pt = (x: number, y: number) => num(x) + ' ' + num(y)
 
+// The lash tips, upper edge and returning lower edge form one silhouette.
+// Move the outer corner with the arc so the lashes follow smiles and eye rubs.
+function closedLid(bend: number) {
+  const corner = 150 + 0.14 * bend
+  const tip = pt(103.3, corner - 2.8)
+  return (
+    `M${tip}Q${pt(105.2, corner - 1)} ${pt(108.1, corner - 1.2)}` +
+    `Q${pt(106.5, corner - 2.4)} ${pt(106.1, corner - 4.5)}` +
+    `Q${pt(108.1, corner - 2.4)} ${pt(111, 148.4 + 0.39 * bend)}` +
+    `C${pt(120, 147.8 + bend)} ${pt(135, 148 + 0.9 * bend)} 144.3 150` +
+    'Q145.3 150.8 144 151.1' +
+    `C${pt(132, 152 + bend)} ${pt(119, 152.1 + bend)} ${pt(109, 151.6 + 0.24 * bend)}` +
+    `C${pt(106, 151.45 + 0.012 * bend)} ${pt(104.4, corner - 0.5)} ${tip}Z`
+  )
+}
+
 // One reversible path, in head coordinates. The band tips forward at chest
 // height, opens as it clears the hair, then settles before the fingers release.
 function headset(phase: number) {
@@ -338,16 +354,23 @@ export function rig(root: HTMLElement) {
     move('browR', shift(0, q.brow * 0.51) + rotate(-q.brow * 1.2, 197, 120))
     fade('blushing', q.blush)
     fade('puffed', q.puff)
-    fade('eyes', 5 - q.shut * 6)
-    const opening = Math.max(0.05, 1 - q.shut)
+    // Narrow the opening before the lash line bends, so the iris never
+    // shows through a smiling or sleeping lid during a slow blink.
+    const closing = ease((q.shut - 0.52) / 0.26)
+    const opening = Math.max(0.04, (1 - q.shut) * (1 - closing))
+    fade('eyes', 1 - ease((q.shut - 0.66) / 0.07))
     move('eyes', scale(1, opening, 160, 150))
     // During the slow peek the lids slide across round irises.
     move('irisSize', scale(1, 1 / Math.max(0.25, opening), 160, 150))
     move('pupils', shift(q.look * 1.25, q.up))
-    fade('shut', q.shut * 6 - 4)
-    const lid = 163 - 25 * q.happy
-    attr('lidL', 'd', 'M105 150Q124 ' + num(lid - 4 * q.rubR + 2.5 * q.rollR) + ' 144 150')
-    attr('lidR', 'd', 'M176 150Q196 ' + num(lid - 4 * q.rubL + 2.5 * q.rollL) + ' 215 150')
+    const closed = ease((q.shut - 0.6) / 0.13)
+    fade('shut', closed)
+    if (closed > 0) {
+      const arc = ease((q.shut - 0.73) / 0.27)
+      const bend = 8 - 16 * q.happy
+      attr('lidL', 'd', closedLid(arc * (bend - 2.7 * q.rubR + 1.65 * q.rollR)))
+      attr('lidR', 'd', closedLid(arc * (bend - 2.7 * q.rubL + 1.65 * q.rollL)))
+    }
     move('mouth', shift(turn * 0.26, q.puff * 1.5) + scale(1 + q.happy * 0.54, 1, 160, 197))
     attr(
       'lip',

@@ -406,10 +406,10 @@
         </g>
         <use xlink:href="#m-lashes"/><use xlink:href="#m-lashes" transform="translate(320 0) scale(-1 1)"/>
       </g>
-      <g data-part="shut" opacity="0" stroke="#351e2c" stroke-width="3">
-        <path data-part="lidL" d="M105 150Q124 163 144 150"/>
-        <path data-part="lidR" d="M176 150Q196 163 215 150"/>
-        <path d="m111 153-8-7m12 8-8-2m102 1 8-7m-12 8 8-2" stroke-width="1.55"/>
+      <!-- Each lid includes its tapered lash tips. Mirror the contour in head space. -->
+      <g data-part="shut" opacity="0" fill="#341d2c">
+        <path data-part="lidL"/>
+        <path data-part="lidR" transform="translate(320 0) scale(-1 1)"/>
       </g>
       <path d="M159 166Q159 172 156.5 174Q157 176 160 176" fill="#ecb2a0"/>
       <path d="M158 174l1 1.7" stroke="#bc756e" stroke-width="1.2"/>

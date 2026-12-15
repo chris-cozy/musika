@@ -292,6 +292,48 @@ function sampleGesture(
   return { ...pose(scene, t, 1, 0, 0), mode, variant, phones: 0 }
 }
 
+it('keeps each lash pair in the same mirrored contour as its lid through smiles and eye rubs', () => {
+  const group = source.split('<g data-part="shut"')[1].split('</g>')[0]
+  expect(group.match(/<path\b/g)).toHaveLength(2)
+  expect(group).toContain('data-part="lidR" transform="translate(320 0) scale(-1 1)"')
+  const { draw, read } = fixture()
+  const relaxed = { ...neutral, shut: 1 }
+  draw(relaxed)
+  const restingLid = read('lidL')
+  for (const happy of [0, 0.3, 0.5, 0.8, 1]) {
+    draw({ ...relaxed, happy })
+    expect(read('lidL')).toMatch(/^M[QC\d. ]+Z$/)
+    expect(read('lidR')).toBe(read('lidL'))
+  }
+  expect(read('lidL')).not.toBe(restingLid)
+  for (const rollR of [-1, 0, 1]) {
+    draw({ ...relaxed, rubR: 1, rollR })
+    expect(read('lidR')).toBe(restingLid)
+    expect(read('lidL')).not.toBe(restingLid)
+  }
+})
+
+it('hides the iris before bending the lid in either direction during a slow blink', () => {
+  const { draw, read } = fixture()
+  for (let i = 0; i <= 100; i++) {
+    const shut = i / 100
+    draw({ ...neutral, shut, happy: 0 })
+    const open = Number(read('eyes', 'opacity'))
+    const closed = Number(read('shut', 'opacity'))
+    expect(open + closed).toBeGreaterThanOrEqual(0.99)
+    if (open && closed) {
+      const lid = read('lidL')
+      draw({ ...neutral, shut, happy: 1 })
+      expect(read('lidL')).toBe(lid)
+    }
+  }
+  expect(read('eyes', 'opacity')).toBe('0')
+  expect(read('shut', 'opacity')).toBe('1')
+  draw(neutral)
+  expect(read('eyes', 'opacity')).toBe('1')
+  expect(read('shut', 'opacity')).toBe('0')
+})
+
 it('rubs each closed eye with a moving knuckle, together or in sequence', () => {
   const { draw, read } = fixture()
   for (const [v, at, right, left] of [
