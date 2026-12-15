@@ -1,3 +1,4 @@
+use crate::rhythm::{RhythmFrame, Tracker};
 use crate::{
     api::{Result, Session},
     queue::Song,
@@ -146,23 +147,35 @@ pub async fn prepare(session: &Session, song: &Song, position: f64) -> Result<Pr
 // The FFT and IPC work run on a different thread with a bounded mailbox.
 const N: usize = 2048;
 type Frame = ([f32; N], u32);
+#[derive(Clone, serde::Serialize)]
+pub struct SpectrumFrame {
+    bins: Vec<f32>,
+    generation: u64,
+    rhythm: Option<RhythmFrame>,
+}
+
 #[derive(Default)]
 pub struct Listener {
     pub enabled: AtomicBool,
-    pub channel: std::sync::Mutex<Option<Channel<Vec<f32>>>>,
+    pub motion: AtomicBool,
+    pub channel: std::sync::Mutex<Option<Channel<SpectrumFrame>>>,
 }
 impl Listener {
-    fn send(&self, data: &[f32]) {
+    fn send(&self, data: &[f32], generation: u64, rhythm: Option<RhythmFrame>) {
         if self.enabled.load(Ordering::Relaxed) {
             if let Some(c) = self.channel.lock().unwrap().as_ref() {
-                let _ = c.send(data.to_vec());
+                let _ = c.send(SpectrumFrame {
+                    bins: data.to_vec(),
+                    generation,
+                    rhythm: rhythm.filter(|_| self.motion.load(Ordering::Relaxed)),
+                });
             }
         }
     }
 }
 #[derive(Clone)]
 pub struct Spectrum {
-    tx: SyncSender<Frame>,
+    tx: SyncSender<(u64, f32, Frame)>,
     pub main: Arc<Listener>,
     pub mika: Arc<Listener>,
 }
@@ -201,22 +214,45 @@ impl Spectrum {
             let fft = FftPlanner::new().plan_fft_forward(N);
             let mut data = vec![Complex::default(); N];
             let mut last = std::time::Instant::now();
-            while let Ok(frame) = rx.recv() {
-                if last.elapsed() < Duration::from_millis(30) {
+            let mut tracker = Tracker::default();
+            let mut stream = None;
+            while let Ok((generation, ms, frame)) = rx.recv() {
+                let publish = last.elapsed() >= Duration::from_millis(30);
+                let analyze = [&main, &mika]
+                    .iter()
+                    .any(|l| l.enabled.load(Ordering::Relaxed) && l.motion.load(Ordering::Relaxed));
+                if stream.is_some()
+                    && (stream != Some(generation)
+                        || last.elapsed() > Duration::from_millis(350)
+                        || !analyze)
+                {
+                    tracker = Tracker::default();
+                    stream = None;
+                }
+                if !publish && !analyze {
+                    continue;
+                }
+                let bands = bins(&*fft, frame, &mut data);
+                let rhythm = analyze.then(|| {
+                    stream = Some(generation);
+                    tracker.update(ms, &bands)
+                });
+                if !publish {
                     continue;
                 }
                 last = std::time::Instant::now();
-                let bands = bins(&*fft, frame, &mut data);
-                main.send(&bands);
-                mika.send(&bands[..10]);
+                main.send(&bands, generation, rhythm);
+                mika.send(&bands[..10], generation, rhythm);
             }
         });
         this
     }
-    pub fn tap(&self, decoder: Decoder<Reader>) -> impl Source<Item = f32> + Send {
+    pub fn tap(&self, decoder: Decoder<Reader>, generation: u64) -> impl Source<Item = f32> + Send {
         Tap {
             decoder,
             viz: self.clone(),
+            generation,
+            samples: 0,
             data: [0.; N],
             index: 0,
             skip: 0,
@@ -226,6 +262,8 @@ impl Spectrum {
 struct Tap {
     decoder: Decoder<Reader>,
     viz: Spectrum,
+    generation: u64,
+    samples: u64,
     data: [f32; N],
     index: usize,
     skip: u16,
@@ -242,7 +280,13 @@ impl Iterator for Tap {
                 self.data[self.index] = sample;
                 self.index += 1;
                 if self.index == N {
-                    let _ = self.viz.tx.try_send((self.data, self.sample_rate().get()));
+                    self.samples += N as u64;
+                    let rate = self.sample_rate().get();
+                    let ms = (self.samples as f64 * 1000. / rate as f64) as f32;
+                    let _ = self
+                        .viz
+                        .tx
+                        .try_send((self.generation, ms, (self.data, rate)));
                     self.index = 0
                 }
             } else {
@@ -281,6 +325,79 @@ mod tests {
             .iter()
             .all(|x| *x > 0.));
     }
+    #[test]
+    fn finds_low_impacts_over_a_continuous_noise_floor() {
+        let fft = FftPlanner::new().plan_fft_forward(N);
+        let mut work = vec![Complex::default(); N];
+        for rate in [44100, 48000, 96000] {
+            let mut tracker = Tracker::default();
+            let mut rng = 7u32;
+            let mut low = 0.;
+            let mut locked = 0;
+            let mut frames = 0;
+            for offset in (0..rate * 10).step_by(N) {
+                // Short low-pass noise bursts over uninterrupted broadband noise.
+                let mut samples = [0.; N];
+                for (i, sample) in samples.iter_mut().enumerate() {
+                    rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let noise = rng as i32 as f32 / i32::MAX as f32;
+                    low += (noise - low) * (700. / rate as f32);
+                    let ms = (offset + i as u32) * 1000 / rate;
+                    let burst = (1. - (ms % 400) as f32 / 105.).max(0.);
+                    *sample = 0.23 * noise + 3.5 * low * burst;
+                }
+                let ms = (offset + N as u32) as f32 * 1000. / rate as f32;
+                let bands = bins(&*fft, (samples, rate), &mut work);
+                let frame = tracker.update(ms, &bands);
+                if ms > 4500. {
+                    frames += 1;
+                    if (frame.period_ms - 400.).abs() < 35. && frame.confidence > 0.6 {
+                        locked += 1;
+                    }
+                }
+            }
+            assert!(
+                locked * 10 >= frames * 9,
+                "{rate}: locked {locked}/{frames}"
+            );
+        }
+    }
+
+    #[test]
+    fn impulse_frames_reach_the_motion_channel_without_changing_spectrum_width() {
+        for rate in [44100, 48000, 96000] {
+            let fft = FftPlanner::new().plan_fft_forward(N);
+            let mut work = vec![Complex::default(); N];
+            let mut tracker = Tracker::default();
+            let mut last = RhythmFrame::default();
+            let mut next = 0.;
+            let mut ms = 0.;
+            while ms < 7000. {
+                let mut samples = [0.; N];
+                if ms >= next {
+                    samples[N / 2] = 1.;
+                    next += 500.;
+                }
+                let bands = bins(&*fft, (samples, rate), &mut work);
+                assert_eq!(bands.len(), 52);
+                last = tracker.update(ms, &bands);
+                ms += N as f32 * 1000. / rate as f32;
+            }
+            let payload = serde_json::to_value(SpectrumFrame {
+                bins: vec![0.; 10],
+                generation: 7,
+                rhythm: Some(last),
+            })
+            .unwrap();
+            assert_eq!(payload["bins"].as_array().unwrap().len(), 10);
+            assert!(
+                payload["rhythm"]["confidence"].as_f64().unwrap() > 0.7,
+                "{payload}"
+            );
+            assert!((payload["rhythm"]["periodMs"].as_f64().unwrap() - 500.).abs() < 25.);
+        }
+    }
+
     #[test]
     fn fallback_offset() {
         let s = session("https://test.invalid", true);

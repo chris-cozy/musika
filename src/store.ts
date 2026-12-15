@@ -1,9 +1,20 @@
 import { create } from 'zustand'
+import { mikaDefaults, restoreMika } from './mascot/appearance'
 import { isTauri, invoke, Channel } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { defaultWallpaper, restoreWallpaperPrefs } from './wallpaper'
 import { sessionLyrics } from './lyrics'
+import {
+  expressiveness,
+  removalDelays,
+  type Expression,
+  type MikaState,
+  type MikaInteraction,
+  type PortraitState,
+  type RhythmFrame,
+  type SpectrumFrame,
+} from './mascot/personality'
 import { needsSpectrum, defaultSleepMinutes, sleepOptions } from './mascot/motion'
 import {
   empty,
@@ -13,6 +24,7 @@ import {
   playlists,
   type Login,
   type Snapshot,
+  type CompanionPlayback,
   type View,
   type Command,
   type Item,
@@ -41,6 +53,13 @@ export const defaults = {
   idle: true,
   sleepMinutes: defaultSleepMinutes,
   reactions: true,
+  beatSync: true,
+  headphoneDelay: 8,
+  ...mikaDefaults,
+  headPats: true,
+  dragReactions: true,
+  contextual: true,
+  expressiveness: 'Balanced' as Expression,
 }
 type Prefs = typeof defaults
 function preferences() {
@@ -49,8 +68,12 @@ function preferences() {
       ...defaults,
       ...JSON.parse(localStorage.getItem('musika.style') || '{}'),
     } as Prefs
+    if (!expressiveness.includes(prefs.expressiveness))
+      prefs.expressiveness = defaults.expressiveness
+    if (!removalDelays.includes(prefs.headphoneDelay))
+      prefs.headphoneDelay = defaults.headphoneDelay
     if (!sleepOptions.includes(prefs.sleepMinutes)) prefs.sleepMinutes = defaultSleepMinutes
-    return { ...prefs, ...restoreWallpaperPrefs(prefs) }
+    return { ...prefs, ...restoreMika(prefs), ...restoreWallpaperPrefs(prefs) }
   } catch {
     return defaults
   }
@@ -62,6 +85,7 @@ type State = {
   account: number
   listRevision: number
   player: Snapshot
+  companionTrack: CompanionPlayback['currentTrack']
   style: Prefs
   view: View
   trail: View[]
@@ -77,6 +101,7 @@ type State = {
   focusMode: boolean
   reduced: boolean
   mikaQuietSince: number
+  behavior?: PortraitState
 }
 const home: View = { name: 'Albums' }
 export const useApp = create<State>(() => ({
@@ -84,6 +109,7 @@ export const useApp = create<State>(() => ({
   booting: desktop,
   modal: '',
   player: companionWindow ? empty : preview,
+  companionTrack: null,
   style: companionWindow && desktop ? defaults : preferences(),
   view: home,
   trail: [],
@@ -148,7 +174,9 @@ export function search(query: string) {
 }
 export function control(a: Command) {
   const s = get()
-  if (!s.server) {
+  // The companion shares Rust's session. It never receives the server URL.
+  if (companionWindow && (!desktop || !s.companionTrack)) return
+  if (!companionWindow && !s.server) {
     if (['replace', 'toggle', 'playPlaylist'].includes(a.type)) {
       set({ modal: 'login' })
       return
@@ -185,6 +213,12 @@ export async function favorite(i: Song) {
 let snapshot = empty
 export let spectrum: number[] = []
 export let spectrumAt = -Infinity
+export let rhythm: RhythmFrame | null = null
+function resetSpectrum() {
+  spectrum = []
+  spectrumAt = -Infinity
+  rhythm = null
+}
 let listRequest = 0
 export async function updatePlaylists() {
   const { server, account } = get()
@@ -200,8 +234,7 @@ export async function updatePlaylists() {
 }
 function signedIn(server: string) {
   sessionLyrics.clear()
-  spectrum = []
-  spectrumAt = -Infinity
+  resetSpectrum()
   set({
     account: get().account + 1,
     server,
@@ -234,19 +267,69 @@ export async function logout() {
     signedIn('')
   }
 }
-// Frame times and native uptime have different origins in each WebView.
-function quietStart(elapsedMs: number) {
-  return performance.now() - elapsedMs
+// Project the same monotonic clock into each WebView. A delayed snapshot
+// can't overwrite a newer interaction or restore the previous account.
+function receiveMika(state: MikaState) {
+  const previous = get().behavior
+  if (previous && previous.revision >= state.revision) return
+  if (previous?.generation !== state.generation || previous?.seed !== state.seed) resetSpectrum()
+  const received = performance.now()
+  set({
+    behavior: { ...state, received },
+    mikaQuietSince: received - (state.now - (state.quietSince ?? state.now)),
+  })
 }
-
-export function interactMika() {
-  set({ mikaQuietSince: performance.now() })
-  if (desktop) void invoke('touch_mika').catch((e) => console.warn('Mika could not sync', e))
+export async function interactMika(action: MikaInteraction = 'touch') {
+  if (!desktop) {
+    set({ mikaQuietSince: performance.now() })
+    return
+  }
+  try {
+    await invoke('touch_mika', { action })
+  } catch (e) {
+    console.warn('Mika could not sync', e)
+  }
 }
 
 function mikaOptions(p: Prefs) {
-  const { companion, accent, idle, sleepMinutes, intensity, followEyes, reactions, reactive } = p
-  return { companion, accent, idle, sleepMinutes, intensity, followEyes, reactions, reactive }
+  const {
+    companion,
+    accent,
+    idle,
+    sleepMinutes,
+    intensity,
+    followEyes,
+    reactions,
+    reactive,
+    beatSync,
+    headphoneDelay,
+    headphoneRest,
+    mikaOutfit,
+    headphoneColor,
+    headPats,
+    dragReactions,
+    contextual,
+    expressiveness,
+  } = p
+  return {
+    companion,
+    accent,
+    idle,
+    sleepMinutes,
+    intensity,
+    followEyes,
+    reactions,
+    reactive,
+    beatSync,
+    headphoneDelay,
+    headphoneRest,
+    mikaOutfit,
+    headphoneColor,
+    headPats,
+    dragReactions,
+    contextual,
+    expressiveness,
+  }
 }
 let lastMika = ''
 let sending = Promise.resolve()
@@ -273,6 +356,13 @@ export function syncPrefs() {
     if (!companionWindow) syncMika(p)
     void invoke('preferences', {
       background: p.background,
+      motion:
+        (companionWindow || p.mascot) &&
+        p.reactive &&
+        p.intensity > 0 &&
+        !get().reduced &&
+        get().visible &&
+        !document.hidden,
       spectrum: needsSpectrum(
         companionWindow ? { ...p, mascot: true, spectrum: false } : p,
         get().visible && !document.hidden,
@@ -327,9 +417,12 @@ export async function initialize() {
   function updateVisibility() {
     const visible = shown && !document.hidden
     set({ visible, reduced: motion.matches })
+    if (visible && desktop)
+      void invoke<MikaState>('mika_state')
+        .then(receiveMika)
+        .catch(() => {})
     if (!visible) {
-      spectrum = []
-      spectrumAt = -Infinity
+      resetSpectrum()
     }
     syncPrefs()
   }
@@ -342,11 +435,18 @@ export async function initialize() {
     return
   }
   try {
-    await listen('mika-activity', () => set({ mikaQuietSince: performance.now() }))
-    const ch = new Channel<number[]>()
+    await listen<MikaState>('mika-state', ({ payload }) => receiveMika(payload))
+    const ch = new Channel<SpectrumFrame>()
     ch.onmessage = (b) => {
-      if (!get().visible) return
-      spectrum = b
+      if (
+        !get().visible ||
+        b.generation !== get().behavior?.generation ||
+        !get().player.playing ||
+        get().player.loading
+      )
+        return
+      spectrum = b.bins
+      rhythm = b.rhythm
       spectrumAt = performance.now()
     }
     if (companionWindow) {
@@ -355,17 +455,21 @@ export async function initialize() {
         set({ style: { ...defaults, ...payload }, booting: false })
         updateVisibility()
       })
-      await listen<Pick<Snapshot, 'playing' | 'loading'> & { quietMs: number }>(
-        'mika-playback',
-        ({ payload }) => {
-          if (!payload.playing || payload.loading) {
-            spectrum = []
-            spectrumAt = -Infinity
-          }
-          const { quietMs, ...playback } = payload
-          set({ player: { ...empty, ...playback }, mikaQuietSince: quietStart(quietMs) })
-        },
-      )
+      await listen('mika-session', () => {
+        artCache.clear()
+        set((s) => ({ account: s.account + 1, companionTrack: null, player: empty }))
+      })
+      await listen<CompanionPlayback>('mika-playback', ({ payload }) => {
+        const { currentTrack, behavior, playing, loading } = payload
+        receiveMika(behavior)
+        if (!playing || loading || currentTrack?.id !== get().companionTrack?.id) {
+          resetSpectrum()
+        }
+        set({
+          companionTrack: currentTrack,
+          player: { ...empty, playing, loading },
+        })
+      })
       await invoke('subscribe', { channel: ch })
       await invoke('mika_ready')
       return
@@ -373,22 +477,23 @@ export async function initialize() {
     await listen<{
       queue: Snapshot
       quietMs: number
+      behavior: MikaState
       playing: boolean
       loading: boolean
       format: string
       error?: string
     }>('playback', ({ payload }) => {
-      const { queue, quietMs, ...flags } = payload
+      const { queue, quietMs, behavior, ...flags } = payload
+      receiveMika(behavior)
       if (
         flags.loading ||
         !flags.playing ||
         queue.songs[queue.index]?.id !== snapshot.songs[snapshot.index]?.id
       ) {
-        spectrum = []
-        spectrumAt = -Infinity
+        resetSpectrum()
       }
       snapshot = { ...queue, ...flags }
-      set({ mikaQuietSince: quietStart(quietMs), ...(get().server ? { player: snapshot } : {}) })
+      if (get().server) set({ player: snapshot })
     })
     await listen('toggle-mika', () => customize({ companion: !get().style.companion }))
     await listen('hide-mika', () => customize({ companion: false }))
@@ -425,7 +530,7 @@ export function cover(id: string, size: number) {
     artCache.delete(key)
   } else {
     request = invoke<string>('artwork', { id, size }).catch(() => {
-      artCache.delete(key)
+      if (artCache.get(key) === request) artCache.delete(key)
       return ''
     })
   }

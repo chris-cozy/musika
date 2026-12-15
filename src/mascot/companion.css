@@ -9,12 +9,13 @@ html:has(.companion-window) {
   touch-action: none;
   cursor: grab;
   color: #f1edff;
-  --rim: color-mix(in srgb, var(--accent) 55%, #272339);
+  --rim: color-mix(in srgb, var(--accent) 56%, #393551);
   filter: drop-shadow(0 3px 4px #13102055);
 }
 .floating-mika .mascot {
-  width: calc(100% - 10px);
-  height: calc(100% - 24px);
+  /* Keep the eye position and portrait scale independent of the controls. */
+  width: 214px;
+  height: 242px;
   margin: 2px auto 0;
   cursor: grab;
   clip-path: ellipse(68% 59% at 50% 41%);
@@ -26,12 +27,21 @@ html:has(.companion-window) {
   filter: drop-shadow(0 1px 1px #fff9);
 }
 .floating-mika:active,
-.floating-mika .mascot:active {
+.floating-mika .mascot:active,
+.floating-mika .mika-track:active,
+.floating-mika .mika-label:active {
   cursor: grabbing;
 }
-.mika-bar {
+.mika-bar,
+.mika-card,
+.mika-notice {
   position: absolute;
-  bottom: 9px;
+  background: linear-gradient(165deg, #302c45f7, #181726f7);
+  box-shadow: inset 0 1px 0 #fff1;
+  border: 1px solid var(--rim, #9980be);
+}
+.mika-bar {
+  top: 221px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -39,46 +49,141 @@ html:has(.companion-window) {
   gap: 2px;
   padding: 3px;
   border-radius: 99px;
-  background: linear-gradient(180deg, #302b44, #191729);
-  box-shadow: inset 0 1px 0 #fff1;
-  border: 1px solid var(--rim);
 }
 .mika-label {
   cursor: grab;
   font-size: 14px;
   font-weight: 620;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 7px;
   min-width: 75px;
   height: 28px;
+  border-radius: 99px;
 }
-.mika-label svg {
+.mika-label svg,
+.mika-track > svg {
   color: var(--accent);
 }
-.mika-action {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #ffffff0c;
-  color: #d7d3ee;
+.mika-card {
+  inset: auto 8px 8px;
+  padding: 8px;
+  border-radius: 18px;
+}
+.mika-track {
+  cursor: grab;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  gap: 10px;
+  border-radius: 10px;
+  padding-right: 5px;
+  display: flex;
+}
+.mika-track:hover {
+  color: inherit;
+}
+.mika-track .art {
+  width: 44px;
+  height: 44px;
+}
+.mika-copy {
+  flex: 1;
+  min-width: 0;
+}
+.mika-copy strong,
+.mika-copy span {
+  display: block;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mika-copy strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.mika-copy span {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.mika-buffer {
+  animation: mika-spin 0.9s linear infinite;
+}
+@keyframes mika-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.mika-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 46px;
+  padding: 9px 2px 1px;
+  transition:
+    height 0.17s ease-out,
+    padding 0.17s ease-out,
+    opacity 0.14s;
+}
+.mika-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #e4defa;
   transition:
     width 0.16s ease-out,
     opacity 0.12s,
     background 0.12s;
 }
-.mika-action:hover {
-  color: #181728;
+.mika-bar .mika-action {
+  width: 28px;
+  height: 28px;
+  background: #ffffff0c;
+}
+.mika-controls .mika-action:first-child,
+.mika-controls .mika-action:last-child {
+  color: var(--muted);
+}
+.mika-card .mika-play {
+  width: 36px;
+  height: 36px;
+  color: var(--ink);
   background: var(--accent);
 }
-.floating-mika:not(:hover):not(:focus-within) .mika-action {
+.floating-mika .mika-action:hover {
+  color: var(--ink);
+  background: var(--accent);
+}
+.mika-card .mika-play:hover {
+  filter: brightness(1.1);
+}
+.floating-mika button:focus-visible {
+  outline: 2px solid #f5e0dc;
+  outline-offset: 1px;
+}
+.floating-mika .mascot:focus-visible {
+  outline-offset: -3px;
+}
+/* Tab focuses a real button even while collapsed. Mouse clicks do not pin the row open. */
+.floating-mika:not(:hover):not(:has(:focus-visible)) .mika-controls {
+  height: 0;
+  padding-block: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.floating-mika:not(:hover):not(:has(:focus-visible)) .mika-bar .mika-action {
   opacity: 0;
   width: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .mika-action {
-    transition: none;
-  }
+.mika-notice {
+  inset: 8px 8px auto;
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }

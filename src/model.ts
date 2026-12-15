@@ -1,3 +1,4 @@
+import type { MikaState } from './mascot/personality'
 import { invoke } from '@tauri-apps/api/core'
 
 export type Song = {
@@ -56,6 +57,11 @@ export type Snapshot = {
   shuffle: boolean
   format: string
   error?: string
+}
+export type CompanionPlayback = Pick<Snapshot, 'playing' | 'loading'> & {
+  quietMs: number
+  behavior: MikaState
+  currentTrack: Pick<Song, 'id' | 'title' | 'artist' | 'coverArt'> | null
 }
 export type Command =
   | { type: 'replace'; songs: Song[]; index: number }
