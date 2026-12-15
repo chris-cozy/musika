@@ -1,10 +1,10 @@
 import type { Frame } from './motion'
-const num = (v: number) => String(Math.round(v * 100) / 100)
+const num = (v: number, precision = 100) => String(Math.round(v * precision) / precision)
 const shift = (x: number, y: number) => 'translate(' + num(x) + ' ' + num(y) + ')'
 const rotate = (angle: number, x: number, y: number) =>
   'rotate(' + num(angle) + ' ' + x + ' ' + y + ')'
-const scale = (x: number, y: number, cx: number, cy: number) =>
-  shift(cx, cy) + ' scale(' + num(x) + ' ' + num(y) + ') ' + shift(-cx, -cy)
+const scale = (x: number, y: number, cx: number, cy: number, precision = 100) =>
+  shift(cx, cy) + ' scale(' + num(x, precision) + ' ' + num(y, precision) + ') ' + shift(-cx, -cy)
 
 // Positions are local to the shoulders. Both sides use the same coordinates,
 // mirrored for her left arm. The two independent targets follow head rotation.
@@ -58,7 +58,8 @@ export function skeleton(q: Frame) {
   const shoulderTilt = tilt * 0.18
   const lift = q.shoulders * 0.55 - 4 * reach - 2 * fold
   const spread = 1 + 0.055 * Math.sin(Math.PI * q.phones)
-  const bandY = -15 * (1 - q.phones)
+  const extension = 102 * (spread - 1) // Hinges at x = 58 and 262 in the 320-unit viewBox.
+  const bandY = -12 * (1 - q.phones)
   function atHead(target: Point, mirror: boolean) {
     const p = around(
       { x: mirror ? 320 - target.x : target.x, y: target.y },
@@ -88,9 +89,7 @@ export function skeleton(q: Frame) {
         (mirror ? 2 : -2) * fold,
       y: 403 - (rubbing ? 34 : 23) * amount - (mirror ? 40 : 52) * fold,
     }
-    let aim = cheek
-      ? { x: 109 + turn * 0.2, y: 250 }
-      : { x: 44 + 102 * (1 - spread), y: 210 + bandY }
+    let aim = cheek ? { x: 109 + turn * 0.2, y: 250 } : { x: 44 - extension, y: 210 + bandY }
     let bend = 0
     if (rubbing || covering) {
       // Solve the wrist from a point on the hand, in the rotating face's
@@ -127,6 +126,7 @@ export function skeleton(q: Frame) {
     shoulderTilt,
     lift,
     spread,
+    extension,
     bandY,
     right: arm(false),
     left: arm(true),
@@ -280,8 +280,20 @@ export function rig(root: HTMLElement) {
     root.dataset.mode = q.mode
     root.dataset.variation = String(q.variant)
 
-    const { right, left, support, fold, tilt, turn, y, shoulderTilt, lift, spread, bandY } =
-      skeleton(q)
+    const {
+      right,
+      left,
+      support,
+      fold,
+      tilt,
+      turn,
+      y,
+      shoulderTilt,
+      lift,
+      spread,
+      extension,
+      bandY,
+    } = skeleton(q)
     const shoulders = shift(0, lift) + rotate(shoulderTilt, 160, 258)
     move('body', shift(q.x * 0.4, y * 0.38))
     move('torso', shoulders)
@@ -323,7 +335,14 @@ export function rig(root: HTMLElement) {
     move('leftLock', rotate(-tilt * 0.18 + q.hair * 0.72 + q.bounce * 0.22, 86, 84))
     move('rightLock', rotate(-tilt * 0.18 + q.hair * 0.72 - q.bounce * 0.22, 234, 84))
     fade('phones', ease(q.phones * 2.7))
-    move('phones', shift(0, bandY) + scale(spread, 1, 160, 155))
+    move('phones', shift(0, bandY))
+    // Flex the arch at the two hinges. Each cup moves with its hand without
+    // stretching the circular details as the headphones clear her hair.
+    move('phoneBand', scale(spread, 1 + bandY / 130, 160, 122, 10000))
+    move('phoneR', shift(-extension, 0))
+    move('phoneL', shift(extension, 0))
+    // One shared badge in <defs>. Bounce is already smoothed and zero for still poses.
+    move('phoneSignal', scale(1, 1 + 0.24 * ease(q.bounce / 5), 51.5, 155))
     drawArm('R', right)
     drawArm('L', left)
     fade('support', support > 0 ? 1 : 0)

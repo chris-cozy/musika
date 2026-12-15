@@ -29,11 +29,28 @@
   <linearGradient id="m-cloth" x1=".22" y1="0" x2=".65" y2="1">
     <stop stop-color="#464450"/><stop offset=".4" stop-color="#34343e"/><stop offset="1" stop-color="#23212f"/>
   </linearGradient>
-  <linearGradient id="m-lilac" x1="0" y1="0" x2=".95" y2=".24">
-    <stop stop-color="#8f78bb"/><stop offset=".24" stop-color="#f2e1ff"/><stop offset=".57" stop-color="#dac5fa"/><stop offset=".91" stop-color="#aa8fd3"/><stop offset="1" stop-color="#776496"/>
+  <!-- Satin headband, brushed sliders and violet ear shells. -->
+  <linearGradient id="m-band" x1="0" y1="0" x2="1" y2=".14">
+    <stop stop-color="#736299"/><stop offset=".09" stop-color="#c8a7e7"/><stop offset=".22" stop-color="#f7e8ff"/>
+    <stop offset=".44" stop-color="#e1c8ff"/><stop offset=".7" stop-color="#b898df"/><stop offset=".91" stop-color="#9e85cd"/><stop offset="1" stop-color="#645489"/>
   </linearGradient>
-  <linearGradient id="m-cup-face" x1=".18" y1="0" x2=".92" y2=".95">
-    <stop stop-color="#f4ecff"/><stop offset=".2" stop-color="#cab3f0"/><stop offset="1" stop-color="#8b74b9"/>
+  <linearGradient id="m-slider" x1="0" y1="0" x2="1" y2=".08">
+    <stop stop-color="#635879"/><stop offset=".3" stop-color="#efe9ff"/><stop offset=".5" stop-color="#cbc4ee"/><stop offset=".56" stop-color="#9782b7"/><stop offset="1" stop-color="#483858"/>
+  </linearGradient>
+  <linearGradient id="m-pad" x1="0" y1="0" x2=".2" y2="1">
+    <stop stop-color="#514962"/><stop offset=".23" stop-color="#39334d"/><stop offset=".7" stop-color="#241f36"/><stop offset="1" stop-color="#151321"/>
+  </linearGradient>
+  <linearGradient id="m-shell" x1="0" y1=".06" x2=".9" y2=".85">
+    <stop stop-color="#fff1ff"/><stop offset=".24" stop-color="#e6ceff"/><stop offset=".53" stop-color="#c3a3ed"/><stop offset=".84" stop-color="#9072ba"/><stop offset="1" stop-color="#64538c"/>
+  </linearGradient>
+  <linearGradient id="m-bezel" x1=".24" y1="0" x2=".55" y2="1">
+    <stop stop-color="#fff9ff"/><stop offset=".24" stop-color="#e6d8ff"/><stop offset=".55" stop-color="#bd9ce7"/><stop offset=".82" stop-color="#9680c7"/><stop offset="1" stop-color="#edd5ff"/>
+  </linearGradient>
+  <linearGradient id="m-inlay" x1=".2" y1="0" x2=".8" y2="1">
+    <stop stop-color="#54486f"/><stop offset=".48" stop-color="#312945"/><stop offset="1" stop-color="#211c35"/>
+  </linearGradient>
+  <linearGradient id="m-meter" x1="0" y1="0" x2=".88" y2=".45">
+    <stop stop-color="#fabde0"/><stop offset=".52" stop-color="#e3cdff"/><stop offset="1" stop-color="#89e2f3"/>
   </linearGradient>
   <path id="m-aperture" d="M106 148C109 136 120 131 131 135Q140 138 144 151Q142 163 129 165C116 167 108 162 106 148Z"/>
   <clipPath id="m-eyes"><use xlink:href="#m-aperture"/><use xlink:href="#m-aperture" transform="translate(320 0) scale(-1 1)"/></clipPath>
@@ -56,14 +73,42 @@
     <path d="M113 163l-2 1m5 1-1.2 1.8m4-1.1-.4 1.1" stroke="#955764" stroke-width="1.05"/>
     <path d="M115 162l4 1" stroke="#fff" stroke-width="1.5"/>
   </g>
+  <g id="m-rail">
+    <!-- The narrow extension slips into the band behind the earcup. -->
+    <path d="M56 83L65 84L63 121L54 122Z" fill="url(#m-slider)" stroke="#282339" stroke-width="2"/>
+    <path d="M57 96L56 109M60 97L60 100" stroke="#fff4ff" stroke-width="1.4"/>
+    <path d="M54.5 78L68 81L66 95Q65 98 60 97L54 96Q52 96 52.5 93Z" fill="url(#m-shell)" stroke="#332942" stroke-width="2"/>
+    <path d="M55 83L66 85M54 91L65 93" stroke="#72568f" stroke-width="1.4"/>
+    <path d="M56 85L55.5 89" stroke="#fff8ff" stroke-width="2.2"/>
+    <path d="M53 111Q58 109 63 111L67 127L48 128Z" fill="url(#m-pad)" stroke="#1c182b" stroke-width="2"/>
+    <path d="M54 112L60 112L61 117L53 118Z" fill="#b39bd5"/>
+  </g>
   <g id="m-cup">
-    <rect x="55" y="123" width="31" height="66" rx="14" fill="#252437" stroke="#151522" stroke-width="2.3"/>
-    <path d="M72 130Q81 144 75 172" stroke="#62587f" stroke-width="2"/>
-    <rect x="48" y="125" width="25" height="62" rx="12.5" fill="url(#m-lilac)" stroke="#362442" stroke-width="1.8"/>
-    <rect x="46" y="130" width="20" height="52" rx="10" fill="url(#m-cup-face)" stroke="#55446e" stroke-width="1.4"/>
-    <path d="M49 155V141Q50 132 56 132" stroke="#fff5ff" stroke-width="1.8"/>
-    <path d="M51 154v4m4-11v18m4-15v12m4-7v3" stroke="#49375e" stroke-width="1.9"/>
-    <path d="M58 185q9-1 10-8" stroke="#e6d3fd" stroke-width="1.4"/>
+    <!-- Padded seal. The rear lip sits just inside the side lock. -->
+    <path d="M61 122C66 117 80 119 85 128C93 143 92 171 85 184Q80 194 64 192L51 186Z" fill="#110f20" opacity=".46"/>
+    <path d="M59 120Q75 115 82 124C90 134 91 170 83 184Q78 193 61 190C50 187 46 168 47 151Q48 125 59 120Z" fill="url(#m-pad)" stroke="#171426" stroke-width="2.8"/>
+    <path d="M69 122Q79 121 82 136Q78 127 74 129L75 145L72 133Z" fill="#69617e"/>
+    <path d="M80 127Q88 148 82 173M80 178L78 181" stroke="#8d7eaa" stroke-width="1.25" opacity=".63"/>
+    <path d="M71 128C80 141 79 176 71 186" stroke="#211d31" stroke-width="3.5"/>
+    <path d="M82 163L86 167M81 168L85 171M82 137L86 134" stroke="#221b35" stroke-width="1.3"/>
+    <!-- Hinge cap, shell and chamfered edge. -->
+    <path d="M48 125L49 117Q50 114 56 114L64 115Q68 116 68 121L68 127Z" fill="url(#m-slider)" stroke="#282138" stroke-width="2"/>
+    <path d="M52 118Q57 116 64 118" stroke="#fff1ff" stroke-width="1.6"/>
+    <path d="M51 121C58 118 69 121 72 133C77 151 75 174 68 183Q63 189 53 188C40 187 36 166 37 151Q38 128 51 121Z" fill="url(#m-shell)" stroke="#352746" stroke-width="2.3"/>
+    <path d="M58 123C71 126 76 164 63 182Q77 175 73 145Q72 127 62 124Z" fill="#75599c"/>
+    <path d="M68 132Q73 143 71 157" stroke="#f3dcff" stroke-width="1.5"/>
+    <path d="M70 165L69 171" stroke="#3f355d" stroke-width="2.7"/>
+    <path d="M69.8 166L69.4 168" stroke="#acf0ee" stroke-width="1.5"/>
+    <ellipse cx="52" cy="154.5" rx="16.5" ry="32.5" fill="url(#m-bezel)" stroke="#473257" stroke-width="1.65"/>
+    <ellipse cx="52" cy="154.5" rx="13.1" ry="27.6" fill="url(#m-shell)" stroke="#9272b7" stroke-width="1.25"/>
+    <path d="M38 147C39 134 45 123 52 124Q55 124 57 126" stroke="#fffaff" stroke-width="2.65"/>
+    <path d="M41 142Q46 128 51 129L45 144Z" fill="#fff5ff" opacity=".74"/>
+    <path d="M42 172Q50 190 61 174Q58 182 51 182Q45 181 42 172Z" fill="#fbe6ff"/>
+    <!-- Recessed waveform badge. -->
+    <ellipse cx="51.5" cy="155" rx="11.7" ry="18.2" fill="url(#m-inlay)" stroke="#624886" stroke-width="1.6"/>
+    <path d="M41 162Q45 177 55 173Q59 171 61 167" stroke="#fbecff" stroke-width="1.35"/>
+    <path d="M42 150C44 139 52 133 58 143L43 154Z" fill="#ac9dc9" opacity=".22"/>
+    <path data-part="phoneSignal" d="M44 153v4M47.7 149v12M51.5 151v8M55.3 146v18M59 153v4" stroke="url(#m-meter)" stroke-width="2.35"/>
   </g>
   <!-- Wrist contours and the articulated forearms share the same complexion.
        In both upward poses the wrist is 24 units wide with vertical tangents. -->
@@ -429,13 +474,23 @@
       </g>
     </g>
     <g data-part="phones" opacity="0">
-      <path d="M64 130C54-25 266-25 256 130" stroke="#211d2e" stroke-width="14"/>
-      <path d="M63 128C52-27 268-27 257 128" stroke="url(#m-lilac)" stroke-width="9"/>
-      <path d="M64 92C72 45 112 11 166 10" stroke="#faf3ff" stroke-width="2.1"/>
-      <path d="M62 101L62 136M258 101L258 136" stroke="#4e435e" stroke-width="6"/>
-      <path d="M61 108v19m198-19v19" stroke="#e4d1f6" stroke-width="2"/>
-      <use xlink:href="#m-cup" transform="rotate(-6 60 154)"/>
-      <use xlink:href="#m-cup" transform="translate(320 0) scale(-1 1) rotate(-6 60 154)"/>
+      <g data-part="phoneBand">
+        <!-- The foam rests on the crown. Only the arch flexes when lifted. -->
+        <path d="M62 90C70 35 112 12 160 12S250 35 258 90L246 80C232 43 204 26 160 26S88 43 74 80Z" fill="url(#m-pad)" stroke="#1f1a2c" stroke-width="2.2"/>
+        <path d="M93 46C117 16 203 16 227 46C201 21 119 21 93 46Z" fill="#1c182b"/>
+        <path d="M71 71Q78 49 103 34M219 35Q237 45 247 69" stroke="#75688e" stroke-width="1.8"/>
+        <path d="M54 85C60 34 105 9 160 9S260 34 266 85L254 88C245 43 210 19 160 19S75 43 66 88Z" fill="url(#m-band)" stroke="#33283f" stroke-width="2.3"/>
+        <path d="M63 72C75 33 112 12 161 12" stroke="#fff9ff" stroke-width="2.6"/>
+        <path d="M63 77L62 80M175 12Q199 14 213 21" stroke="#fae8ff" stroke-width="1.8"/>
+        <path d="M94 39C134 6 216 13 244 56Q221 21 160 18Q119 18 94 39Z" fill="#9372b8" opacity=".66"/>
+        <path d="M86 33L92 40.5M234 33L228 40.5" stroke="#65507d" stroke-width="1.4"/>
+        <path d="M88 32L94 39M232 32L226 39" stroke="#f7e4ff" stroke-width="1.4"/>
+        <path d="M82 53L76 62M238 53L244 62" stroke="#fcefff" stroke-width="1.3" opacity=".6"/>
+        <use xlink:href="#m-rail"/>
+        <use xlink:href="#m-rail" transform="translate(320 0) scale(-1 1)"/>
+      </g>
+      <g data-part="phoneR"><use xlink:href="#m-cup" transform="rotate(-7 60 154)"/></g>
+      <g data-part="phoneL"><use xlink:href="#m-cup" transform="translate(320 0) scale(-1 1) rotate(-7 60 154)"/></g>
     </g>
   </g>
   <!-- This group shares the shoulder transform. Each forearm is traced between its

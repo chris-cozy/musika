@@ -86,6 +86,48 @@ it('places both mirrored grips on the moving headset, and the single supporting 
     }
   }
 })
+it('keeps rigid cups aligned with the flexing band through the entire lift', () => {
+  const { draw, read } = fixture()
+  for (let i = 0; i <= 80; i++) {
+    draw({ ...neutral, phones: i / 80 })
+    const band = read('phoneBand', 'transform')
+    const [sx, sy] = band
+      .match(/scale\(([^)]+)\)/)![1]
+      .split(' ')
+      .map(Number)
+    const lift = Number(read('phones', 'transform').match(/translate\(0 ([^)]+)\)/)![1])
+    // The crown at y=9 stays inside the crop even at the maximum 6-unit head lift.
+    expect(122 + (9 - 122) * sy + lift - 6).toBeGreaterThan(1)
+    for (const [side, hinge] of [
+      ['R', 58],
+      ['L', 262],
+    ] as const) {
+      const offset = read('phone' + side, 'transform')
+      expect(offset).toMatch(/^translate\([-\d.]+ 0\)$/)
+      const edge = hinge + Number(offset.slice(10).split(' ')[0])
+      expect(Math.abs(edge - (160 + (hinge - 160) * sx))).toBeLessThan(0.02)
+    }
+  }
+})
+
+it('responds to bass on the shared waveform badge while keeping reduced motion still', () => {
+  const { draw, read } = fixture()
+  const scene = { mode: 'listening', variant: 3, start: 0, end: 5000 } as const
+  function render(beat: number, still = false) {
+    draw({
+      ...pose(scene, 1750, 1, beat, 0, still),
+      mode: scene.mode,
+      variant: scene.variant,
+      phones: 1,
+    })
+    return read('phoneSignal', 'transform')
+  }
+  const rest = render(0)
+  expect(render(0.5)).not.toBe(rest)
+  expect(render(1)).toContain('scale(1 1.24)')
+  expect(render(1, true)).toBe(rest)
+})
+
 it('shares the elbow anchor from the shoulder through the forearm and joins both wrist edges', () => {
   const { draw, read } = fixture()
   const frames = [
