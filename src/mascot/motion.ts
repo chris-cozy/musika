@@ -6,6 +6,7 @@ import {
   type RhythmFrame,
 } from './personality'
 import { personality, sharedScene } from './expressions'
+import { Hair } from './hair'
 export type Mode = 'idle' | 'listening' | 'bored' | 'clicked' | 'sleeping' | 'waking'
 export const sleepOptions = [1, 3, 5, 10, 15, 30, 60, 0]
 export const defaultSleepMinutes: number = 5
@@ -110,6 +111,12 @@ export function pose(
     y: breath * 1.8 * m,
     tilt: 0,
     shoulders: breath * 2.7 * m,
+    inhale: still
+      ? 0
+      : -Math.sin(now / 610 - 0.22) * Math.min(1.3, m) * (mode === 'listening' ? 0.43 : 1),
+    surprise: 0,
+    curious: 0,
+    delight: 0,
     turn: 0,
     look: 0,
     up: 0,
@@ -168,6 +175,7 @@ export function pose(
       q.y += a * 2 * m
     }
     if (v === 2) {
+      q.curious = a
       q.tilt = 10 * a * m
       q.up = -3 * a
       q.brow = -4 * a
@@ -205,6 +213,7 @@ export function pose(
     q.shut = Math.max(blink, a * enjoy)
     q.blush = 0.55 * a * enjoy
     if (v === 3) q.fluster = 0.55 * a * energy * accent
+    if (v === 3) q.delight = 0.68 * a * energy
   }
   if (mode === 'bored') {
     if (v === 0) {
@@ -258,6 +267,7 @@ export function pose(
     q.x = 5 * settle
     q.turn = 3 * settle
     q.shoulders = (4 - 3.2 * inhale) * settle
+    q.inhale = Math.sin(phase - 0.22) * Math.min(1.35, m) * settle
     q.hair = 1.9 * q.drift * settle
     q.brow = -2.7 * settle
     // Cover the soft yawn before settling, then return both hands to rest.
@@ -295,6 +305,8 @@ export function pose(
     )
     q.dream = 1 - smooth(s / 0.46)
     q.glimmer = pulse(s, 3.41, 0.49)
+    q.surprise = flick * 0.55
+    q.inhale = stretch
     q.y = 10 * (1 - lift) + 3 * rubbing - 5 * stretch + 2 * flick
     q.x = 5 * (1 - lift) + 1.7 * (q.rubL - q.rubR)
     q.tilt =
@@ -357,6 +369,7 @@ function smoothYawn(p: number) {
 export type Pose = ReturnType<typeof pose>
 // phones is linear progress along the reversible pickup, fitting and release.
 export type Frame = Pose & {
+  locks?: ReturnType<Hair['follow']>
   phones: number
   mode: Mode
   variant: number
@@ -377,6 +390,7 @@ export class Animator {
   private glance = 0
   private phase = 0
   private pulse = new ListeningPulse()
+  private hair = new Hair()
   private beat = 0
   private previous?: Pose
   private wearing = false
@@ -523,6 +537,7 @@ export class Animator {
     if (this.session !== shared?.seed) {
       this.session = shared?.seed
       this.pulse = new ListeningPulse()
+      this.hair = new Hair()
       this.previous = this.wakeFrom = undefined
       this.beat = 0
       this.lastFrame = undefined
@@ -638,6 +653,6 @@ export class Animator {
       frame.shoulders *= 1 - hold
       frame.y = frame.y * (1 - hold) + 6 * dip
     }
-    return frame
+    return { ...frame, locks: this.hair.follow(frame, dt, calm) }
   }
 }

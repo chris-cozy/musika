@@ -97,6 +97,7 @@ export function personality(
     const mood = moodAt(shared.mood, now)
     q.blush = Math.max(q.blush, mood.contentment * 0.28)
     if (mode !== 'clicked') {
+      q.curious += mood.curiosity * 0.55
       q.happy = Math.max(q.happy, mood.contentment * 0.55)
       q.brow += mood.annoyance * 3
       q.frown = Math.max(q.frown, mood.annoyance * 0.38)
@@ -153,6 +154,7 @@ export function personality(
       q.frown = (level === 1 ? 0.55 : 0.88) * pout
       q.blush = a * 0.45
       q.glimmer = level === 1 ? startle * 0.6 : 0
+      q.surprise = startle
     } else {
       q.puff = Math.max(q.puff, 0.78 * a)
       q.annoyed = Math.max(q.annoyed, (level === 4 ? 1 : 0.55) * a)
@@ -171,6 +173,7 @@ export function personality(
     q.shoulders -= carry * (abrupt ? 5 : 2) * strength
     q.y += (-y * 5 * carry + bounce) * strength
     q.brow -= carry * (abrupt ? 10 : 5)
+    q.surprise = carry * (abrupt ? 0.9 : 0.45)
     q.shut = Math.max(q.shut, bell(ms, 290, 100))
     q.puff = carry * (abrupt ? 0.38 : 0.08)
     q.look += side * carry * 1.4
@@ -180,6 +183,7 @@ export function personality(
   if (cue.kind === 'pat') {
     q.shut = Math.max(q.shut, a * (v === 2 ? 0.45 : 1))
     q.happy = Math.max(q.happy, 0.96 * a)
+    q.delight = v === 0 ? a * 0.52 : 0
     q.frown *= 1 - a
     q.puff *= 1 - a
     q.annoyed *= 1 - a
@@ -202,6 +206,7 @@ export function personality(
     q.blush = Math.max(q.blush, a * (favorite ? 0.8 : 0.22))
     q.tilt += k * side * (v + 2)
     if (favorite) {
+      q.delight = a * (v % 2 ? 0.65 : 1)
       q.shut = Math.max(q.shut, a * (v % 2 ? 0.4 : 1))
       q.glimmer = a
       q.y -= bell(ms, 510, 330) * (v + 3) * strength

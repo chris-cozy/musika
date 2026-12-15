@@ -1,4 +1,5 @@
 import type { Frame } from './motion'
+import { bindFingers } from './fingers'
 const num = (v: number, precision = 100) => String(Math.round(v * precision) / precision)
 const shift = (x: number, y: number) => 'translate(' + num(x) + ' ' + num(y) + ')'
 const rotate = (angle: number, x: number, y: number) =>
@@ -106,7 +107,7 @@ export function skeleton(q: Frame) {
   const turn = q.turn * 0.8
   const shoulderTilt = tilt * 0.18
   const { spread, extension, bandY, bandHeight } = headset(q.phones)
-  const lift = q.shoulders * 0.55 - 4 * reach * ease(1 - bandY / 230) - 2 * fold
+  const lift = (q.shoulders - 2.4 * q.inhale) * 0.55 - 4 * reach * ease(1 - bandY / 230) - 2 * fold
   function atHead(target: Point, mirror: boolean) {
     const p = around(
       { x: mirror ? 320 - target.x : target.x, y: target.y },
@@ -204,6 +205,7 @@ export function rig(root: HTMLElement) {
     if (node.getAttribute(key) !== value) node.setAttribute(key, value)
   }
   const move = (name: string, value: string) => attr(name, 'transform', value)
+  const curl = bindFingers(parts)
   const fade = (name: string, n: number) => attr(name, 'opacity', num(Math.max(0, Math.min(n, 1))))
   function drawArm(side: 'R' | 'L', arm: ReturnType<typeof skeleton>['right']) {
     const { elbow: e, wrist: w, angle, amount } = arm
@@ -254,6 +256,10 @@ export function rig(root: HTMLElement) {
       arm.covering && !arm.cupped ? 0.16 * ease((amount - 0.92) / 0.08) : 0,
     )
     if (amount <= 0) return
+    if (arm.cheek) curl('support', '', amount)
+    else if (arm.rubbing) curl('rub', side, amount)
+    else if (arm.covering) curl(arm.cupped ? 'cup' : 'cover', side, amount)
+    else curl('grip', side, amount)
     const wristPoint = (offset: number) => around({ x: w.x + offset, y: w.y + 2 }, w, angle)
     const wr = wristPoint(-wristRadius)
     const wl = wristPoint(wristRadius)
@@ -362,18 +368,35 @@ export function rig(root: HTMLElement) {
     move('body', shift(q.x * 0.4, y * 0.38))
     move('torso', shoulders)
     move('arms', shoulders)
+    move('clavicles', shift(0, -1.1 * q.inhale))
+    move('clothing', scale(1 + 0.009 * q.inhale, 1 - 0.016 * q.inhale, 160, 244, 1000))
     move('head', shift(q.x * 0.6, y * 0.62) + rotate(tilt, 160, 211))
     move('back', rotate(-tilt * 0.12 + q.hair * 0.28, 160, 77))
     move('face', shift(turn * 0.25, 0) + scale(1 + 0.046 * q.puff, 1, 160, 148))
     move('features', shift(turn, y * 0.3) + scale(1 - Math.abs(turn) * 0.003, 1, 160, 147))
-    move('browL', shift(0, q.brow * 0.51) + rotate(q.brow * 1.2, 123, 120))
-    move('browR', shift(0, q.brow * 0.51) + rotate(-q.brow * 1.2, 197, 120))
+    const ask = q.curious * (q.look < 0 ? -1 : 1)
+    move('browL', shift(0, q.brow * 0.51 - 3 * ask) + rotate(q.brow * 1.2 - 4 * ask, 123, 120))
+    move('browR', shift(0, q.brow * 0.51 + 3 * ask) + rotate(-q.brow * 1.2 - 4 * ask, 197, 120))
     fade('blushing', q.blush)
     fade('puffed', q.puff)
     // Narrow the opening before the lash line bends, so the iris never
     // shows through a smiling or sleeping lid during a slow blink.
     const closing = ease((q.shut - 0.52) / 0.26)
-    const opening = Math.max(0.04, (1 - q.shut) * (1 - closing))
+    const tension = Math.min(1, q.frown * 0.65 + q.puff * 0.7)
+    const aperture = 1 + 0.13 * q.surprise - 0.22 * tension - 0.09 * q.happy
+    const opening = Math.max(0.04, (1 - q.shut) * (1 - closing) * aperture)
+    // Rotate each lash with the matching clip. Keep the pupils round behind it.
+    for (const side of ['L', 'R']) {
+      const left = side === 'L'
+      const lift = (left ? 1 : -1) * ask * (1 - q.shut)
+      const angle = 6.2 * tension - 3.4 * q.happy - 3.2 * lift
+      const shape =
+        (left ? '' : 'translate(320 0) scale(-1 1)') +
+        rotate(angle, 125, 150) +
+        scale(1, 1 + 0.09 * lift, 125, 150)
+      move('lash' + side, shape)
+      move('iris' + side, shape)
+    }
     fade('eyes', 1 - ease((q.shut - 0.66) / 0.07))
     move('eyes', scale(1, opening, 160, 150))
     // During the slow peek the lids slide across round irises.
@@ -398,11 +421,58 @@ export function rig(root: HTMLElement) {
     // Close the lips if a click or playback interrupts a covered yawn.
     const palm = right.covering ? right.amount : left.covering ? left.amount : 0
     const yawn = q.yawn * ease((palm - 0.89) / 0.1)
-    fade('closedMouth', 1 - yawn * 3)
+    const open =
+      Math.max(q.surprise, q.delight) *
+      (1 - q.puff) *
+      (1 - yawn) *
+      (1 - Math.max(right.amount, left.amount))
+    const grin = q.delight
+    const width = 4 + 7 * grin
+    const lipY = 197 - 2.6 * grin
+    fade('openLip', open * 2)
+    if (open > 0) {
+      const start = pt(160 - width, lipY),
+        end = pt(160 + width, lipY)
+      attr(
+        'openLine',
+        'd',
+        'M' +
+          start +
+          'Q' +
+          pt(160, 188 + 10 * grin) +
+          ' ' +
+          end +
+          'C' +
+          pt(160 + width, 207) +
+          ' ' +
+          pt(160 - width, 207) +
+          ' ' +
+          start +
+          'Z',
+      )
+      attr(
+        'tongue',
+        'd',
+        'M' +
+          pt(160 - width * 0.62, 202) +
+          'Q160 199 ' +
+          pt(160 + width * 0.62, 202) +
+          'Q160 206 ' +
+          pt(160 - width * 0.62, 202),
+      )
+      move('openLip', scale(0.85 + 0.15 * open, open, 160, 197.5))
+    }
+    fade('closedMouth', 1 - Math.max(yawn, open) * 3)
     fade('yawn', yawn * 2)
     move('yawn', scale(0.7 + yawn * 0.3, yawn, 160, 197))
     move('hair', shift(turn * 0.37, y * 0.12))
     move('tuft', rotate(q.hair * 0.9, 160, 30))
+    move('fringeL', rotate(q.locks?.fringeL ?? 0, 123, 79))
+    move('fringeR', rotate(q.locks?.fringeR ?? 0, 173, 77))
+    move('sideL', rotate(q.locks?.sideL ?? 0, 94, 157))
+    move('sideR', rotate(q.locks?.sideR ?? 0, 227, 166))
+    move('napeL', rotate(q.locks?.napeL ?? 0, 61, 159))
+    move('napeR', rotate(q.locks?.napeR ?? 0, 259, 157))
     move('leftLock', rotate(-tilt * 0.18 + q.hair * 0.72 + q.bounce * 0.22, 86, 84))
     move('rightLock', rotate(-tilt * 0.18 + q.hair * 0.72 - q.bounce * 0.22, 234, 84))
     fade('phones', q.phones > 0 ? 1 : 0)
@@ -428,6 +498,7 @@ export function rig(root: HTMLElement) {
     fade('supportThumb', support > 0 && support < 0.97 ? 1 : 0)
     move('supportThumb', scale(1, 1 - 0.94 * ease((support - 0.77) / 0.2), 0, -37))
     fade('folded', fold > 0 ? 1 : 0)
+    if (fold > 0) curl('foldHand', '', fold)
     move(
       'foldNear',
       shift(right.elbow.x - 72, right.elbow.y - 351) + rotate(57 * (1 - fold), 72, 351),
